@@ -1,0 +1,99 @@
+# Metatime Roadmap
+
+This document maps the current state of the project (the "unknown unknowns"), sequences the work into five milestones, and gives you a ready-to-use prompt for each. It was produced from a full audit of the code, build pipeline, and spec in July 2026.
+
+**The meta-lesson first:** none of the individual problems below is the real issue. The real issue is that the project had *no tests, no lint, no CI* — no mechanism that could ever tell you something was wrong. Every bug and every doc/code mismatch listed here accumulated silently because nothing was checking. That's why Milestone 1 builds the safety net before anything else: every later change gets cheaper and safer once it exists.
+
+---
+
+## 1. State of the project
+
+### Correctness (fixed in M1)
+
+- **`getMetatime` used float math with mixed rounding.** `ms % 86.4` is not exact in floating point (86.4 has no binary representation), and blicks used `Math.ceil` while ticks used `Math.floor`. At boundaries this could produce `blicks === 100` — an out-of-range value the spec says can't exist. *Why it matters:* the conversion function is the entire point of a reference implementation; if it's wrong at boundaries, the "reference" is wrong. Fixed by working in exact integers: 1 blick = 864/10 ms, so `Math.floor(ms * 10 / 864)` is exact, then `%`/`÷` by 100. The rounding rule is now uniform truncation.
+- **`padTime` only handled width 2.** The spec promises "the number of subsequent letters defines the number of forced digits," but `ccc` silently rendered unpadded. Fixed: arbitrary widths pad correctly.
+- **`now(options)` accepted a config and silently ignored it** (the merge was commented out). Fixed by removing the parameter — an honest signature beats a lying one. (`precision` only ever meant something for `clock()`.) This is a breaking change; fine pre-1.0, and the README gets synced in M5.
+
+### Typing & toolchain (M2)
+
+- `tsconfig.json` has **`strict` off** (only `noImplicitAny`). That's why holes like passing an optional `precision?: number` into a required `number` parameter compile at all. *Why it matters:* strict mode is the compiler doing free code review on every keystroke.
+- Callbacks are typed as **`Function`** (`src/main.ts`) and `stop` takes **`any`** (`src/movement.ts`) — consumers get zero signature help. `NodeJS.Timer` leaks a Node-only type into a browser-facing library; `ReturnType<typeof setInterval>` is the portable idiom.
+- **`MetatimeTime` and `MetatimeFormatting` are unreachable by consumers** — they're exported from their modules but never re-exported through the entry point. Anyone typing their own variables against your library can't.
+- TypeScript 4.5 and the 2021 webpack stack are several major versions behind.
+
+### Packaging (M3) — *the most broken layer*
+
+- **A clean-checkout `npm publish` produces a broken package.** `lib/` is gitignored and there's no `prepublishOnly` hook, so `main` and `types` point at files that only exist if you remembered to build first — nothing enforces it.
+- **The emitted `lib/main.d.ts` leaks `/// <reference types="node" />`** onto every consumer (browser users included) because `movement.ts` returns `NodeJS.Timer`, and callbacks surface as bare `Function`. The declared default export also interacts awkwardly with the UMD `libraryExport: 'default'` runtime shape depending on the consumer's interop settings. M2's typing fixes resolve the first two; M3's bundler swap settles the module shape.
+- **UMD-only output.** No ESM build, no `exports` map, no `sideEffects: false` — modern bundlers can't tree-shake it, and Node ESM consumers can't `import` it cleanly. `lib/browser.js` is built but no package field (`unpkg`/`browser`) references it.
+- No `files` field, so `src/`, `webpack.config.js`, and `tsconfig.json` all ship in the tarball as bloat.
+- *Why it matters:* packaging bugs are invisible to you (your dev setup works) and hit only your users. This is the classic library-author blind spot.
+
+### API & runtime quality (M4)
+
+- **The clock drifts.** Plain `setInterval` accumulates lag and coalesces under load. Each tick re-reads `new Date()` so the *value* is right, but update timing wanders off the blick/tick boundaries. A self-adjusting `setTimeout` aligned to the next boundary is the standard fix.
+- **`clock()` doesn't fire immediately** — the first update arrives only after `precision` ms. Clocks should paint at once.
+- **Invalid `display` templates fail silently.** A typo like `'xx.tt'` just drops the segment. Libraries should throw on invalid input, not guess.
+- **`clock(cb, { precision: undefined })` becomes a 0ms busy-loop** — the spread overrides the default with `undefined` and `setInterval(cb, undefined)` runs flat-out.
+
+### Spec (M5)
+
+- **Spec and library docs are one document with no boundary.** A reader can't tell what's normative (the time system) from what's one implementation's API (the `display` template language). The `dx/cx/tx/bx` suffixes read as spec-level notation but are only reachable via `style: 'units'`.
+- **The spec has no version.** There's no way to say "library 0.3.0 implements spec 1.0" — which matters the moment anyone else writes an implementation (the whole point of publishing a spec).
+- **No epoch or date model.** `days` is the day-of-month from `getUTCDate()`, so `08.20.95` is ambiguous across months and years, and the field resets on the 1st. The spec needs to decide what a metatime *date* is.
+- **No rounding rule.** M1 implemented truncation; the spec should say so normatively.
+- **Doc/code mismatches:** the README shows named imports (`import { now } from 'metatime'`) that don't exist; the `render` example on ~line 260 shows output (`99bx`) the given template can't produce; the API table says `day` while the code says `days`; `now()` no longer takes options as of M1.
+- No standalone `LICENSE` file (inline MIT text only — GitHub and npm tooling won't detect it reliably).
+
+---
+
+## 2. Milestones
+
+Sequencing rationale: safety net first (M1), then compiler rigor (M2) because strict-mode fixes change the emitted declarations, then packaging (M3) so what you publish reflects the fixed types, then runtime polish (M4), then the spec rewrite (M5) last so it documents a settled API instead of a moving target.
+
+### ✅ M1 — Safety net + correctness *(done)*
+
+Vitest installed with `npm test` / `npm run test:watch`; table-driven tests pin `getMetatime` against the README conversion table plus boundary sweeps, and `render` against every style and width. Fixed: integer-math conversion (uniform truncation), arbitrary-width padding, `now()` signature honesty.
+
+### M2 — Typing & toolchain
+
+**Goal:** the compiler catches the next bug before a test does.
+**Done when:** `strict: true` compiles clean, TS is on 5.x, all public types are importable from the package entry, named exports exist alongside the default, and lint runs in one command.
+
+> **Prompt:** Execute Milestone 2 from docs/ROADMAP.md: upgrade TypeScript to 5.x, turn on `"strict": true` in tsconfig and fix every resulting error properly (no `as any` escapes). Replace the `Function` callback types in src/main.ts with a typed signature, replace `stop(movement: any)` and `NodeJS.Timer` in src/movement.ts with `ReturnType<typeof setInterval>`. Re-export `MetatimeTime`, `MetatimeFormatting`, and `MetatimeConfig` from src/main.ts and add named exports for `now`, `clock`, `stop` alongside the default export. Add ESLint (flat config) + Prettier with a `lint` script. Run the tests and the build to verify nothing regressed, and update CLAUDE.md where it describes the old setup.
+
+### M3 — Packaging & publish pipeline
+
+**Goal:** a clean checkout can `npm publish` a package that actually works for CJS, ESM, browser, and TypeScript consumers.
+**Done when:** `npm pack --dry-run` shows a tarball containing working `main`/`module`/`types`/`exports` targets and nothing else; CI runs tests + build on every push.
+
+> **Prompt:** Execute Milestone 3 from docs/ROADMAP.md: replace the webpack library build with tsup emitting ESM, CJS, and an IIFE browser bundle plus .d.ts declarations into lib/. Add a proper `exports` map, `files`, `sideEffects: false`, and an `unpkg` field to package.json, plus `prepublishOnly` running build and tests. Keep a working dev demo (move src/index.html to a Vite-based dev script or keep webpack-dev-server for dev only). Add a GitHub Actions workflow that runs tests and build on push. Verify with `npm pack --dry-run` and by importing the built package from both a CJS `require` and an ESM `import` smoke script. Update CLAUDE.md's build-architecture section.
+
+### M4 — API & runtime quality
+
+**Goal:** the clock behaves like a clock and bad input fails loudly.
+**Done when:** the clock fires immediately, stays aligned to boundaries over time, invalid display templates throw, and tests cover all of it (use vitest fake timers).
+
+> **Prompt:** Execute Milestone 4 from docs/ROADMAP.md: rewrite src/movement.ts to use a self-adjusting setTimeout that fires immediately on start and re-aligns each tick to the next precision boundary so it can't drift; guard against `precision: undefined` or <= 0. Make `render` throw a descriptive error on unknown display segment letters or malformed templates. Add tests using vitest's fake timers to prove immediate first tick, drift correction, and the new validation errors. Run all tests to verify.
+
+### M5 — Spec overhaul
+
+**Goal:** the spec becomes a normative, versioned document any third party could implement from, and the library docs stop lying.
+**Done when:** SPEC.md v1.0 exists and is self-sufficient; readme.md documents only the library and every example in it actually runs.
+
+> **Prompt:** Execute Milestone 5 from docs/ROADMAP.md: split the current readme.md into a normative SPEC.md (units, notation grammar, rounding rule = truncation, epoch/date model, spec version 1.0) and a library-focused readme.md that states which spec version it implements. In the spec, decide and document the date model (current code exposes day-of-month, which is ambiguous — propose options first and ask me before committing). Fix all doc/code mismatches: named imports now exist (after M2), correct the render example output, fix `day` vs `days`, remove `now()` options. Add a standalone LICENSE file and a CHANGELOG.md. Verify every code example in the docs by actually running it against the built library.
+
+---
+
+## 3. How to prompt Claude effectively on this project
+
+What made this roadmap possible is also what makes any individual session go well:
+
+1. **State the goal, not the mechanism.** "Make the clock not drift" beats "change line 8 of movement.ts". You know the *what*; let the audit/exploration find the *how*. If you already know the mechanism you want, say both.
+2. **Reference this roadmap.** "Execute Milestone 3 from docs/ROADMAP.md" carries all the context above into a fresh session. One milestone per session keeps changes reviewable.
+3. **Use plan mode for multi-file work.** Anything touching 3+ files or changing public API: start in plan mode (shift+tab) so you approve the approach before code changes. Typo-level fixes don't need it.
+4. **Demand verification, every time.** End prompts with "run the tests and the build to verify" — and for packaging work, "verify by importing the built package," because packaging bugs don't show up in tests. If Claude reports success without showing a passing command, ask for it.
+5. **Review with tools, not vibes.** After a milestone lands, run `/code-review` before committing. For a bigger sweep, `/code-review high`.
+6. **Keep CLAUDE.md true.** It's loaded into every session; a stale fact there ("no test runner") actively misleads future sessions. Every milestone prompt above includes updating it — keep that habit for your own changes too.
+7. **When you don't know where to start, ask for an audit, not a fix.** "Explore X and report what's fragile" (the origin of this document) surfaces unknown unknowns; "fix X" only ever addresses known knowns.
+8. **Name your constraints.** Pre-1.0 breaking changes OK? Zero runtime dependencies a hard rule? Say so — otherwise Claude guesses conservatively.

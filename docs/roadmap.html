@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metatime Roadmap</title>
+<style>
+  :root {
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --accent: #2a78d6;
+    --accent-soft: #cde2fb;
+    --good: #0ca30c;
+    --good-text: #006300;
+    --serious: #ec835a;
+    --code-bg: #f0efec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink: #ffffff;
+      --ink-2: #c3c2b7;
+      --muted: #898781;
+      --grid: #2c2c2a;
+      --baseline: #383835;
+      --border: rgba(255,255,255,0.10);
+      --accent: #3987e5;
+      --accent-soft: #184f95;
+      --good: #0ca30c;
+      --good-text: #0ca30c;
+      --code-bg: #262624;
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.55;
+    padding: 40px 20px 80px;
+  }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 30px; letter-spacing: -0.02em; }
+  h2 { font-size: 21px; letter-spacing: -0.01em; margin: 56px 0 6px; }
+  h2 .kicker { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 4px; }
+  .sub { color: var(--ink-2); max-width: 72ch; }
+  .section-sub { color: var(--ink-2); max-width: 78ch; margin-bottom: 22px; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+  }
+
+  /* ---- header ---- */
+  .lede { margin-bottom: 14px; }
+  .callout {
+    margin-top: 22px;
+    border-left: 3px solid var(--accent);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    border-radius: 0 10px 10px 0;
+    padding: 16px 20px;
+    color: var(--ink-2);
+    max-width: 78ch;
+  }
+  .callout strong { color: var(--ink); }
+
+  /* ---- KPI row ---- */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 28px; }
+  .kpi .label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+  .kpi .value { font-size: 34px; font-weight: 650; letter-spacing: -0.02em; margin: 2px 0 4px; }
+  .kpi .value small { font-size: 17px; font-weight: 500; color: var(--ink-2); }
+  .kpi .note { font-size: 13px; color: var(--ink-2); }
+  .meter { height: 6px; border-radius: 3px; background: var(--grid); margin-top: 10px; overflow: hidden; }
+  .meter > span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+
+  /* ---- milestone stepper ---- */
+  .stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 24px; }
+  .step { position: relative; padding: 16px 16px 14px; }
+  .step .dotline { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .step .dot {
+    width: 22px; height: 22px; border-radius: 50%; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+    border: 2px solid var(--baseline); color: var(--muted); background: transparent;
+  }
+  .step.done .dot { border-color: var(--good); background: var(--good); color: #fff; }
+  .step .rail { height: 2px; background: var(--grid); flex: 1; border-radius: 1px; }
+  .step.done .rail { background: var(--good); }
+  .step .mid { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .step.done .mid { color: var(--good-text); }
+  .step .mtitle { font-weight: 650; font-size: 14.5px; line-height: 1.3; margin: 2px 0 6px; }
+  .step .mwhy { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+  @media (max-width: 760px) { .stepper { grid-template-columns: 1fr; } .step .rail { display: none; } }
+
+  /* ---- findings bar chart ---- */
+  .chart { padding: 22px 22px 14px; margin-top: 4px; }
+  .chart-title { font-weight: 650; font-size: 15px; }
+  .chart-sub { font-size: 13px; color: var(--ink-2); margin-bottom: 18px; }
+  .row { display: grid; grid-template-columns: 200px 1fr 130px; align-items: center; gap: 12px; padding: 7px 0; }
+  .row .name { font-size: 13.5px; color: var(--ink); text-align: right; }
+  .row .name .m { color: var(--muted); font-size: 12px; }
+  .track { position: relative; height: 22px; border-left: 2px solid var(--baseline); display: flex; align-items: center; gap: 2px; padding-left: 2px; }
+  .bar { height: 14px; border-radius: 0 4px 4px 0; position: relative; }
+  .bar.open { background: var(--accent); }
+  .bar.fixed { background: var(--good); }
+  .row .count { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .row .count b { color: var(--ink); font-weight: 650; }
+  .track:hover .bar { filter: brightness(1.08); }
+  .legend { display: flex; gap: 18px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--grid); font-size: 12.5px; color: var(--ink-2); }
+  .legend .key { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  @media (max-width: 640px) { .row { grid-template-columns: 110px 1fr 90px; } .row .name { font-size: 12px; } }
+
+  /* ---- layer detail cards ---- */
+  .layers { display: grid; gap: 12px; margin-top: 18px; }
+  details.layer { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  details.layer summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center; gap: 12px;
+    padding: 15px 20px; font-weight: 600; font-size: 15px;
+  }
+  details.layer summary::-webkit-details-marker { display: none; }
+  details.layer summary .chev { margin-left: auto; color: var(--muted); transition: transform 0.15s; flex: none; }
+  details.layer[open] summary .chev { transform: rotate(90deg); }
+  .chip { font-size: 11.5px; font-weight: 650; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--border); color: var(--ink-2); white-space: nowrap; }
+  .chip.done { color: var(--good-text); border-color: var(--good); }
+  .chip.hot { color: var(--serious); border-color: var(--serious); }
+  .layer-body { padding: 4px 20px 18px; border-top: 1px solid var(--grid); }
+  .layer-body ul { margin: 12px 0 0 0; padding-left: 0; list-style: none; display: grid; gap: 10px; }
+  .layer-body li { padding-left: 18px; position: relative; font-size: 14px; color: var(--ink-2); }
+  .layer-body li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 7px; height: 7px; border-radius: 2px; background: var(--accent); }
+  .layer-body li.f::before { background: var(--good); }
+  .layer-body li b { color: var(--ink); font-weight: 600; }
+  .why { margin-top: 14px; font-size: 13px; color: var(--muted); border-top: 1px dashed var(--grid); padding-top: 10px; }
+  .why b { color: var(--ink-2); }
+
+  /* ---- milestone cards ---- */
+  .milestone { margin-top: 16px; overflow: hidden; padding: 0; }
+  .m-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 18px 22px 0; }
+  .m-head .mnum { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .milestone.done .m-head .mnum { color: var(--good-text); }
+  .m-head h3 { font-size: 17px; }
+  .m-body { padding: 10px 22px 18px; display: grid; gap: 10px; }
+  .m-body .kv { font-size: 14px; color: var(--ink-2); }
+  .m-body .kv b { color: var(--ink); font-weight: 650; }
+  details.prompt { border-top: 1px solid var(--grid); }
+  details.prompt summary {
+    cursor: pointer; list-style: none; padding: 12px 22px; font-size: 13.5px; font-weight: 600; color: var(--accent);
+    display: flex; align-items: center; gap: 8px;
+  }
+  details.prompt summary::-webkit-details-marker { display: none; }
+  .prompt-box { margin: 0 22px 18px; position: relative; }
+  .prompt-box pre {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink-2);
+  }
+  .copy {
+    position: absolute; top: 8px; right: 8px;
+    font: 600 11.5px system-ui, sans-serif; color: var(--ink-2);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    padding: 4px 10px; cursor: pointer;
+  }
+  .copy:hover { color: var(--ink); }
+
+  /* ---- prompting guide ---- */
+  .guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 18px; }
+  .tip { padding: 16px 18px; }
+  .tip .n {
+    width: 24px; height: 24px; border-radius: 6px; background: var(--accent-soft); color: var(--ink);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12.5px; font-weight: 700; margin-bottom: 10px;
+  }
+  @media (prefers-color-scheme: dark) { .tip .n { color: #fff; } }
+  .tip h4 { font-size: 14.5px; margin-bottom: 4px; }
+  .tip p { font-size: 13px; color: var(--ink-2); }
+
+  /* ---- unit hierarchy footer ---- */
+  .units { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .unit { text-align: center; padding: 12px 18px; }
+  .unit .u-name { font-weight: 650; font-size: 14px; }
+  .unit .u-val { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .x { color: var(--muted); font-size: 13px; font-weight: 600; }
+  footer { margin-top: 60px; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--grid); padding-top: 16px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+
+  <header>
+    <h1>Metatime Roadmap</h1>
+    <p class="sub lede" style="margin-top:8px;">The current state of the project, five sequenced milestones to raise it to a professional standard, and a ready-to-use prompt for each. Companion to <a href="./ROADMAP.md"><code>docs/ROADMAP.md</code></a> — audit of code, build pipeline, and spec, July&nbsp;2026.</p>
+    <div class="callout">
+      <strong>The meta-lesson:</strong> no single bug below is the real issue. The project had <strong>no tests, no lint, no CI</strong> — no mechanism that could ever say "something is wrong," so every defect and doc mismatch accumulated silently. That's why Milestone&nbsp;1 built the safety net first: every later change gets cheaper and safer once it exists.
+    </div>
+
+    <div class="kpis">
+      <div class="card kpi">
+        <div class="label">Milestones</div>
+        <div class="value">1<small>&thinsp;/&thinsp;5 done</small></div>
+        <div class="meter" role="img" aria-label="1 of 5 milestones complete"><span style="width:20%"></span></div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Audit findings</div>
+        <div class="value">21</div>
+        <div class="note">across 5 layers of the project</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Fixed so far</div>
+        <div class="value">3<small>&thinsp;/&thinsp;21</small></div>
+        <div class="note">all 3 correctness bugs, in M1</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Tests passing</div>
+        <div class="value">19</div>
+        <div class="note">vitest · <span class="mono">npm test</span> (was 0)</div>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <h2><span class="kicker">Sequence</span>Why this order</h2>
+    <p class="section-sub">Each milestone makes the next one cheaper: the safety net protects the refactors, compiler rigor changes what the build emits, packaging ships what the compiler settled, and the spec is written last so it documents a stable API instead of a moving target.</p>
+    <div class="stepper">
+      <div class="card step done">
+        <div class="dotline"><span class="dot">✓</span><span class="rail"></span></div>
+        <div class="mid">M1 · Done</div>
+        <div class="mtitle">Safety net + correctness</div>
+        <div class="mwhy">Tests first, so every later change is protected.</div>
+      </div>
+      <div class="card step">
+        <div class="dotline"><span class="dot">2</span><span class="rail"></span></div>
+        <div class="mid">M2</div>
+        <div class="mtitle">Typing &amp; toolchain</div>
+        <div class="mwhy">Strict mode reshapes the emitted declarations — do it before packaging.</div>
+      </div>
+      <div class="card step">
+        <div class="dotline"><span class="dot">3</span><span class="rail"></span></div>
+        <div class="mid">M3</div>
+        <div class="mtitle">Packaging &amp; publish</div>
+        <div class="mwhy">Ship the fixed types; make a clean checkout publishable.</div>
+      </div>
+      <div class="card step">
+        <div class="dotline"><span class="dot">4</span><span class="rail"></span></div>
+        <div class="mid">M4</div>
+        <div class="mtitle">API &amp; runtime quality</div>
+        <div class="mwhy">Drift-free clock and loud failures, on top of a solid base.</div>
+      </div>
+      <div class="card step">
+        <div class="dotline"><span class="dot">5</span><span class="rail"></span></div>
+        <div class="mid">M5</div>
+        <div class="mtitle">Spec overhaul</div>
+        <div class="mwhy">Written last, so it documents a settled API.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="kicker">State of the project</span>Findings by layer</h2>
+    <p class="section-sub">What the audit found, grouped by the layer of the project it lives in. Each layer maps to the milestone that clears it.</p>
+
+    <div class="card chart">
+      <div class="chart-title">Audit findings per layer</div>
+      <div class="chart-sub">21 findings total · green = fixed in M1, blue = open</div>
+
+      <div class="row" title="Correctness — 3 findings, all fixed in M1">
+        <div class="name">Correctness <span class="m">· M1</span></div>
+        <div class="track"><span class="bar fixed" style="width:50%"></span></div>
+        <div class="count"><b>3</b> · all fixed ✓</div>
+      </div>
+      <div class="row" title="Typing &amp; toolchain — 4 open findings">
+        <div class="name">Typing &amp; toolchain <span class="m">· M2</span></div>
+        <div class="track"><span class="bar open" style="width:66.7%"></span></div>
+        <div class="count"><b>4</b> open</div>
+      </div>
+      <div class="row" title="Packaging — 4 open findings; most broken layer">
+        <div class="name">Packaging <span class="m">· M3</span></div>
+        <div class="track"><span class="bar open" style="width:66.7%"></span></div>
+        <div class="count"><b>4</b> open · ⚠ most broken</div>
+      </div>
+      <div class="row" title="API &amp; runtime — 4 open findings">
+        <div class="name">API &amp; runtime <span class="m">· M4</span></div>
+        <div class="track"><span class="bar open" style="width:66.7%"></span></div>
+        <div class="count"><b>4</b> open</div>
+      </div>
+      <div class="row" title="Spec — 6 open findings">
+        <div class="name">Spec <span class="m">· M5</span></div>
+        <div class="track"><span class="bar open" style="width:100%"></span></div>
+        <div class="count"><b>6</b> open</div>
+      </div>
+
+      <div class="legend">
+        <span class="key"><span class="swatch" style="background:var(--good)"></span>Fixed in M1</span>
+        <span class="key"><span class="swatch" style="background:var(--accent)"></span>Open</span>
+      </div>
+    </div>
+
+    <div class="layers">
+      <details class="layer" open>
+        <summary>Correctness <span class="chip done">✓ fixed in M1</span><span class="chev">›</span></summary>
+        <div class="layer-body">
+          <ul>
+            <li class="f"><b>Float math with mixed rounding in <code>getMetatime</code>.</b> <code>ms % 86.4</code> isn't exact in floating point and blicks used <code>ceil</code> while ticks used <code>floor</code> — boundaries could yield an impossible <code>blicks === 100</code>. Rewritten in exact integers (<code>floor(ms·10/864)</code>), uniform truncation.</li>
+            <li class="f"><b><code>padTime</code> only handled width 2.</b> The spec promises arbitrary forced widths; <code>ccc</code> silently rendered unpadded. Now pads any width.</li>
+            <li class="f"><b><code>now(options)</code> silently ignored its argument.</b> Parameter removed — an honest signature beats a lying one.</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> the conversion function is the entire point of a reference implementation. If it's wrong at boundaries, the "reference" is wrong.</p>
+        </div>
+      </details>
+
+      <details class="layer">
+        <summary>Typing &amp; toolchain <span class="chip">M2</span><span class="chev">›</span></summary>
+        <div class="layer-body">
+          <ul>
+            <li><b><code>strict</code> is off</b> (only <code>noImplicitAny</code>) — why holes like optional-into-required <code>precision</code> compile at all.</li>
+            <li><b>Callbacks typed as <code>Function</code>, <code>stop</code> takes <code>any</code>,</b> and <code>NodeJS.Timer</code> leaks a Node-only type into a browser-facing library.</li>
+            <li><b><code>MetatimeTime</code> / <code>MetatimeFormatting</code> are unreachable</b> — exported from modules but never re-exported through the entry point.</li>
+            <li><b>TypeScript 4.5 and a 2021 webpack stack</b> are several major versions behind.</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> strict mode is the compiler doing free code review on every keystroke.</p>
+        </div>
+      </details>
+
+      <details class="layer">
+        <summary>Packaging <span class="chip">M3</span> <span class="chip hot">most broken layer</span><span class="chev">›</span></summary>
+        <div class="layer-body">
+          <ul>
+            <li><b>A clean-checkout <code>npm publish</code> ships a broken package.</b> <code>lib/</code> is gitignored and there's no <code>prepublishOnly</code> hook — nothing enforces that <code>main</code>/<code>types</code> targets exist.</li>
+            <li><b><code>lib/main.d.ts</code> leaks <code>/// &lt;reference types="node" /&gt;</code></b> onto every consumer, browser users included.</li>
+            <li><b>UMD-only output.</b> No ESM build, no <code>exports</code> map, no <code>sideEffects: false</code> — not tree-shakeable, and <code>browser.js</code> isn't wired to any package field.</li>
+            <li><b>No <code>files</code> field</b> — <code>src/</code> and config files ship in the tarball as bloat.</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> packaging bugs are invisible to you (your dev setup works) and hit only your users — the classic library-author blind spot.</p>
+        </div>
+      </details>
+
+      <details class="layer">
+        <summary>API &amp; runtime quality <span class="chip">M4</span><span class="chev">›</span></summary>
+        <div class="layer-body">
+          <ul>
+            <li><b>The clock drifts.</b> Plain <code>setInterval</code> accumulates lag; values stay right but update timing wanders off tick boundaries.</li>
+            <li><b><code>clock()</code> doesn't fire immediately</b> — the first update arrives only after <code>precision</code> ms.</li>
+            <li><b>Invalid <code>display</code> templates fail silently.</b> A typo like <code>'xx.tt'</code> just drops the segment.</li>
+            <li><b><code>{ precision: undefined }</code> becomes a 0&nbsp;ms busy-loop</b> — the spread overrides the default with <code>undefined</code>.</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> a clock library is judged on exactly two things — being right and being on time. Bad input should fail loudly, not guess.</p>
+        </div>
+      </details>
+
+      <details class="layer">
+        <summary>Spec <span class="chip">M5</span><span class="chev">›</span></summary>
+        <div class="layer-body">
+          <ul>
+            <li><b>Spec and library docs share one document with no boundary</b> — a reader can't tell what's normative from what's one implementation's API.</li>
+            <li><b>The spec has no version</b> — no way to say "library 0.3.0 implements spec 1.0," which matters the moment anyone else implements it.</li>
+            <li><b>No epoch or date model.</b> <code>days</code> is the day-of-month, so <code>08.20.95</code> is ambiguous across months and years.</li>
+            <li><b>No rounding rule.</b> M1 implemented truncation; the spec should say so normatively.</li>
+            <li><b>Doc/code mismatches:</b> named imports that don't exist, a render example whose output is impossible, <code>day</code> vs <code>days</code>, stale <code>now()</code> options.</li>
+            <li><b>No standalone <code>LICENSE</code> file</b> — inline MIT only; tooling won't detect it reliably.</li>
+          </ul>
+          <p class="why"><b>Why it matters:</b> the whole point of publishing a spec is that a third party could implement it independently — today they couldn't.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="kicker">The plan</span>Milestones</h2>
+    <p class="section-sub">One milestone per session keeps changes reviewable. Expand a milestone's prompt and copy it into a fresh Claude Code session.</p>
+
+    <div class="card milestone done">
+      <div class="m-head"><span class="mnum">M1 · DONE ✓</span><h3>Safety net + correctness</h3></div>
+      <div class="m-body">
+        <div class="kv"><b>Shipped:</b> vitest with <code>npm test</code> / <code>npm run test:watch</code>; 19 table-driven tests pinning <code>getMetatime</code> against the README conversion table plus boundary sweeps, and <code>render</code> across every style and width. Fixed integer-math conversion, arbitrary-width padding, and the <code>now()</code> signature.</div>
+      </div>
+    </div>
+
+    <div class="card milestone">
+      <div class="m-head"><span class="mnum">M2</span><h3>Typing &amp; toolchain</h3></div>
+      <div class="m-body">
+        <div class="kv"><b>Goal:</b> the compiler catches the next bug before a test does.</div>
+        <div class="kv"><b>Done when:</b> <code>strict: true</code> compiles clean, TS is on 5.x, all public types are importable from the entry, named exports exist alongside the default, and lint runs in one command.</div>
+      </div>
+      <details class="prompt">
+        <summary>▸ Copy-paste prompt for this milestone</summary>
+        <div class="prompt-box">
+          <button class="copy" onclick="copyPrompt(this)">Copy</button>
+          <pre>Execute Milestone 2 from docs/ROADMAP.md: upgrade TypeScript to 5.x, turn on "strict": true in tsconfig and fix every resulting error properly (no `as any` escapes). Replace the `Function` callback types in src/main.ts with a typed signature, replace `stop(movement: any)` and `NodeJS.Timer` in src/movement.ts with `ReturnType&lt;typeof setInterval&gt;`. Re-export `MetatimeTime`, `MetatimeFormatting`, and `MetatimeConfig` from src/main.ts and add named exports for `now`, `clock`, `stop` alongside the default export. Add ESLint (flat config) + Prettier with a `lint` script. Run the tests and the build to verify nothing regressed, and update CLAUDE.md where it describes the old setup.</pre>
+        </div>
+      </details>
+    </div>
+
+    <div class="card milestone">
+      <div class="m-head"><span class="mnum">M3</span><h3>Packaging &amp; publish pipeline</h3></div>
+      <div class="m-body">
+        <div class="kv"><b>Goal:</b> a clean checkout can <code>npm publish</code> a package that works for CJS, ESM, browser, and TypeScript consumers.</div>
+        <div class="kv"><b>Done when:</b> <code>npm pack --dry-run</code> shows a tarball with working <code>main</code>/<code>module</code>/<code>types</code>/<code>exports</code> targets and nothing else; CI runs tests + build on every push.</div>
+      </div>
+      <details class="prompt">
+        <summary>▸ Copy-paste prompt for this milestone</summary>
+        <div class="prompt-box">
+          <button class="copy" onclick="copyPrompt(this)">Copy</button>
+          <pre>Execute Milestone 3 from docs/ROADMAP.md: replace the webpack library build with tsup emitting ESM, CJS, and an IIFE browser bundle plus .d.ts declarations into lib/. Add a proper `exports` map, `files`, `sideEffects: false`, and an `unpkg` field to package.json, plus `prepublishOnly` running build and tests. Keep a working dev demo (move src/index.html to a Vite-based dev script or keep webpack-dev-server for dev only). Add a GitHub Actions workflow that runs tests and build on push. Verify with `npm pack --dry-run` and by importing the built package from both a CJS `require` and an ESM `import` smoke script. Update CLAUDE.md's build-architecture section.</pre>
+        </div>
+      </details>
+    </div>
+
+    <div class="card milestone">
+      <div class="m-head"><span class="mnum">M4</span><h3>API &amp; runtime quality</h3></div>
+      <div class="m-body">
+        <div class="kv"><b>Goal:</b> the clock behaves like a clock and bad input fails loudly.</div>
+        <div class="kv"><b>Done when:</b> the clock fires immediately, stays aligned to boundaries over time, invalid display templates throw, and tests cover all of it (vitest fake timers).</div>
+      </div>
+      <details class="prompt">
+        <summary>▸ Copy-paste prompt for this milestone</summary>
+        <div class="prompt-box">
+          <button class="copy" onclick="copyPrompt(this)">Copy</button>
+          <pre>Execute Milestone 4 from docs/ROADMAP.md: rewrite src/movement.ts to use a self-adjusting setTimeout that fires immediately on start and re-aligns each tick to the next precision boundary so it can't drift; guard against `precision: undefined` or &lt;= 0. Make `render` throw a descriptive error on unknown display segment letters or malformed templates. Add tests using vitest's fake timers to prove immediate first tick, drift correction, and the new validation errors. Run all tests to verify.</pre>
+        </div>
+      </details>
+    </div>
+
+    <div class="card milestone">
+      <div class="m-head"><span class="mnum">M5</span><h3>Spec overhaul</h3></div>
+      <div class="m-body">
+        <div class="kv"><b>Goal:</b> a normative, versioned spec any third party could implement from — and library docs that stop lying.</div>
+        <div class="kv"><b>Done when:</b> SPEC.md v1.0 exists and is self-sufficient; readme.md documents only the library and every example in it actually runs.</div>
+      </div>
+      <details class="prompt">
+        <summary>▸ Copy-paste prompt for this milestone</summary>
+        <div class="prompt-box">
+          <button class="copy" onclick="copyPrompt(this)">Copy</button>
+          <pre>Execute Milestone 5 from docs/ROADMAP.md: split the current readme.md into a normative SPEC.md (units, notation grammar, rounding rule = truncation, epoch/date model, spec version 1.0) and a library-focused readme.md that states which spec version it implements. In the spec, decide and document the date model (current code exposes day-of-month, which is ambiguous — propose options first and ask me before committing). Fix all doc/code mismatches: named imports now exist (after M2), correct the render example output, fix `day` vs `days`, remove `now()` options. Add a standalone LICENSE file and a CHANGELOG.md. Verify every code example in the docs by actually running it against the built library.</pre>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="kicker">Working method</span>How to prompt Claude on this project</h2>
+    <div class="guide">
+      <div class="card tip"><span class="n">1</span><h4>State the goal, not the mechanism</h4><p>"Make the clock not drift" beats "change line 8 of movement.ts". You own the <em>what</em>; let exploration find the <em>how</em>. If you already know the mechanism you want, say both.</p></div>
+      <div class="card tip"><span class="n">2</span><h4>Reference this roadmap</h4><p>"Execute Milestone 3 from docs/ROADMAP.md" carries all this context into a fresh session. One milestone per session keeps changes reviewable.</p></div>
+      <div class="card tip"><span class="n">3</span><h4>Use plan mode for multi-file work</h4><p>Anything touching 3+ files or the public API: start in plan mode (shift+tab) so you approve the approach before code changes.</p></div>
+      <div class="card tip"><span class="n">4</span><h4>Demand verification, every time</h4><p>End prompts with "run the tests and the build to verify" — for packaging work, "verify by importing the built package," because packaging bugs don't show up in tests.</p></div>
+      <div class="card tip"><span class="n">5</span><h4>Review with tools, not vibes</h4><p>After a milestone lands, run <span class="mono">/code-review</span> before committing. For a bigger sweep: <span class="mono">/code-review high</span>.</p></div>
+      <div class="card tip"><span class="n">6</span><h4>Keep CLAUDE.md true</h4><p>It loads into every session; a stale fact there ("no test runner") actively misleads future sessions. Update it whenever the facts change.</p></div>
+      <div class="card tip"><span class="n">7</span><h4>Ask for audits, not fixes</h4><p>"Explore X and report what's fragile" surfaces unknown unknowns (it's how this roadmap was made); "fix X" only addresses known knowns.</p></div>
+      <div class="card tip"><span class="n">8</span><h4>Name your constraints</h4><p>Pre-1.0 breaking changes OK? Zero runtime dependencies a hard rule? Say so — otherwise Claude guesses conservatively.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="kicker">Context</span>The unit hierarchy the math protects</h2>
+    <div class="units">
+      <div class="card unit"><div class="u-name">1 day</div><div class="u-val">86,400,000 ms</div></div>
+      <span class="x">= 100 ×</span>
+      <div class="card unit"><div class="u-name">click</div><div class="u-val">864,000 ms · 14 m 24 s</div></div>
+      <span class="x">= 100 ×</span>
+      <div class="card unit"><div class="u-name">tick</div><div class="u-val">8,640 ms · ≈ 8.64 s</div></div>
+      <span class="x">= 100 ×</span>
+      <div class="card unit"><div class="u-name">blick</div><div class="u-val">86.4 ms</div></div>
+    </div>
+    <p class="section-sub" style="margin-top:14px;">A day is exactly 1,000,000 blicks — identical in length to a UTC day, which is why the two systems interconvert cleanly. 86.4 is not float-representable, which is why the conversion must stay in integer arithmetic (1 blick = 864⁄10 ms).</p>
+  </section>
+
+  <footer>
+    Generated from the July 2026 audit · source of truth: <a href="./ROADMAP.md"><code>docs/ROADMAP.md</code></a> · metatime v0.2.1
+  </footer>
+
+</main>
+
+<script>
+function copyPrompt(btn) {
+  var pre = btn.parentElement.querySelector('pre');
+  var text = pre.textContent;
+  function flash(ok) {
+    btn.textContent = ok ? 'Copied ✓' : 'Select + ⌘C';
+    setTimeout(function () { btn.textContent = 'Copy'; }, 1600);
+  }
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(function () { flash(true); }, function () { selectFallback(); });
+  } else {
+    selectFallback();
+  }
+  function selectFallback() {
+    // file:// pages aren't a secure context, so select the text for manual copy
+    var range = document.createRange();
+    range.selectNodeContents(pre);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    flash(ok);
+  }
+}
+</script>
+</body>
+</html>

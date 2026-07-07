@@ -48,12 +48,10 @@ function clock(callback: Function, options?: MetatimeConfig) {
 }
 
 /**
- * Returns the current time in metatime formatting as a string
- * @param options Configuration object
- * @returns A string representing the time in metatime formatting
+ * Returns the current time as a metatime object
+ * @returns A metatime object with days, clicks, ticks, blicks and a render method
  */
-function now(options?: MetatimeConfig): MetatimeInterface {
-    // const config: MetatimeConfig = { ...defaultOptions, ...options };
+function now(): MetatimeInterface {
     return createPublicAPI(getMetatime(new Date()));
 }
 

@@ -1,6 +1,6 @@
 /**
- * Describes the metatime spec where 1 day has 100 clicks and 1 click has 100 ticks
- * 100 clicks x 100 ticks = 10k blinks
+ * Describes the metatime spec where 1 day has 100 clicks, 1 click has 100 ticks
+ * and 1 tick has 100 blicks (1 day = 1,000,000 blicks = 86,400,000 ms)
  */
 export interface MetatimeTime {
     days: number,
@@ -27,31 +27,17 @@ function getUTCTime(date: Date): { days: number, ms: number } {
 }
 
 /**
- * 
- * @param ms The number of milliseconds since UTC midnight
- * @returns Metatime object with clicks, ticks
- */
-// export function getMetatime(date: Date): MetatimeTime {
-//     const { day, ms } = getUTCTime(date);
-//     const spillover = ms % 8640;
-//     const totalTicks = (ms - spillover) / 8640;
-//     const clicks = Math.floor(totalTicks / 100);
-//     const ticks = totalTicks - clicks * 100;
-//     return { day, clicks, ticks };
-// }
-
-/**
- * 
- * @param ms The number of milliseconds since UTC midnight
- * @returns Metatime object with clicks, ticks
+ * Converts a date to metatime by truncating (rounding down) to whole blicks.
+ * 1 blick = 86.4 ms = 864/10 ms, so ms * 10 / 864 stays in exact integer
+ * arithmetic (ms < 86,400,000) and avoids float error from dividing by 86.4.
+ * @param date The current date as a JS date object
+ * @returns Metatime object with days, clicks, ticks and blicks
  */
 export function getMetatime(date: Date): MetatimeTime {
     const { days, ms } = getUTCTime(date);
-    const spillover = ms % 86.4;
-    const totalBlicks = (ms - spillover) / 86.4;
-    let ticks = Math.floor(totalBlicks / 100);
-    const blicks = Math.ceil(totalBlicks - ticks * 100);
-    const clicks = Math.floor(ticks / 100);
-    ticks = ticks - clicks * 100;
+    const totalBlicks = Math.floor(ms * 10 / 864);
+    const blicks = totalBlicks % 100;
+    const ticks = Math.floor(totalBlicks / 100) % 100;
+    const clicks = Math.floor(totalBlicks / 10000);
     return { days, clicks, ticks, blicks }
 }
