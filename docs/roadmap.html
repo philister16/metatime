@@ -210,8 +210,8 @@
     <div class="kpis">
       <div class="card kpi">
         <div class="label">Milestones</div>
-        <div class="value">1<small>&thinsp;/&thinsp;5 done</small></div>
-        <div class="meter" role="img" aria-label="1 of 5 milestones complete"><span style="width:20%"></span></div>
+        <div class="value">2<small>&thinsp;/&thinsp;5 done</small></div>
+        <div class="meter" role="img" aria-label="2 of 5 milestones complete"><span style="width:40%"></span></div>
       </div>
       <div class="card kpi">
         <div class="label">Audit findings</div>
@@ -220,8 +220,8 @@
       </div>
       <div class="card kpi">
         <div class="label">Fixed so far</div>
-        <div class="value">3<small>&thinsp;/&thinsp;21</small></div>
-        <div class="note">all 3 correctness bugs, in M1</div>
+        <div class="value">7<small>&thinsp;/&thinsp;21</small></div>
+        <div class="note">3 correctness (M1) + 4 typing (M2)</div>
       </div>
       <div class="card kpi">
         <div class="label">Tests passing</div>
@@ -241,9 +241,9 @@
         <div class="mtitle">Safety net + correctness</div>
         <div class="mwhy">Tests first, so every later change is protected.</div>
       </div>
-      <div class="card step">
-        <div class="dotline"><span class="dot">2</span><span class="rail"></span></div>
-        <div class="mid">M2</div>
+      <div class="card step done">
+        <div class="dotline"><span class="dot">✓</span><span class="rail"></span></div>
+        <div class="mid">M2 · Done</div>
         <div class="mtitle">Typing &amp; toolchain</div>
         <div class="mwhy">Strict mode reshapes the emitted declarations — do it before packaging.</div>
       </div>
@@ -274,17 +274,17 @@
 
     <div class="card chart">
       <div class="chart-title">Audit findings per layer</div>
-      <div class="chart-sub">21 findings total · green = fixed in M1, blue = open</div>
+      <div class="chart-sub">21 findings total · green = fixed in M1–M2, blue = open</div>
 
       <div class="row" title="Correctness — 3 findings, all fixed in M1">
         <div class="name">Correctness <span class="m">· M1</span></div>
         <div class="track"><span class="bar fixed" style="width:50%"></span></div>
         <div class="count"><b>3</b> · all fixed ✓</div>
       </div>
-      <div class="row" title="Typing &amp; toolchain — 4 open findings">
+      <div class="row" title="Typing &amp; toolchain — 4 findings, all fixed in M2">
         <div class="name">Typing &amp; toolchain <span class="m">· M2</span></div>
-        <div class="track"><span class="bar open" style="width:66.7%"></span></div>
-        <div class="count"><b>4</b> open</div>
+        <div class="track"><span class="bar fixed" style="width:66.7%"></span></div>
+        <div class="count"><b>4</b> · all fixed ✓</div>
       </div>
       <div class="row" title="Packaging — 4 open findings; most broken layer">
         <div class="name">Packaging <span class="m">· M3</span></div>
@@ -322,15 +322,15 @@
       </details>
 
       <details class="layer">
-        <summary>Typing &amp; toolchain <span class="chip">M2</span><span class="chev">›</span></summary>
+        <summary>Typing &amp; toolchain <span class="chip done">✓ fixed in M2</span><span class="chev">›</span></summary>
         <div class="layer-body">
           <ul>
-            <li><b><code>strict</code> is off</b> (only <code>noImplicitAny</code>) — why holes like optional-into-required <code>precision</code> compile at all.</li>
-            <li><b>Callbacks typed as <code>Function</code>, <code>stop</code> takes <code>any</code>,</b> and <code>NodeJS.Timer</code> leaks a Node-only type into a browser-facing library.</li>
-            <li><b><code>MetatimeTime</code> / <code>MetatimeFormatting</code> are unreachable</b> — exported from modules but never re-exported through the entry point.</li>
-            <li><b>TypeScript 4.5 and a 2021 webpack stack</b> are several major versions behind.</li>
+            <li><s><b><code>strict</code> is off</b> (only <code>noImplicitAny</code>) — why holes like optional-into-required <code>precision</code> compile at all.</s> Fixed: <code>strict: true</code> on TS 5.x, clean.</li>
+            <li><s><b>Callbacks typed as <code>Function</code>, <code>stop</code> takes <code>any</code>,</b> and <code>NodeJS.Timer</code> leaks a Node-only type into a browser-facing library.</s> Fixed: typed signatures + <code>ReturnType&lt;typeof setInterval&gt;</code> (emits <code>number</code>, no node leak).</li>
+            <li><s><b><code>MetatimeTime</code> / <code>MetatimeFormatting</code> are unreachable</b> — exported from modules but never re-exported through the entry point.</s> Fixed: all public types re-exported, plus named <code>now</code>/<code>clock</code>/<code>stop</code>.</li>
+            <li><s><b>TypeScript 4.5 and a 2021 webpack stack</b> are several major versions behind.</s> Fixed: TS 5.x + ESLint 9/Prettier via <code>npm run lint</code> (webpack swap is M3).</li>
           </ul>
-          <p class="why"><b>Why it matters:</b> strict mode is the compiler doing free code review on every keystroke.</p>
+          <p class="why"><b>Why it mattered:</b> strict mode is the compiler doing free code review on every keystroke.</p>
         </div>
       </details>
 
@@ -388,11 +388,12 @@
       </div>
     </div>
 
-    <div class="card milestone">
-      <div class="m-head"><span class="mnum">M2</span><h3>Typing &amp; toolchain</h3></div>
+    <div class="card milestone done">
+      <div class="m-head"><span class="mnum">M2 · DONE ✓</span><h3>Typing &amp; toolchain</h3></div>
       <div class="m-body">
         <div class="kv"><b>Goal:</b> the compiler catches the next bug before a test does.</div>
         <div class="kv"><b>Done when:</b> <code>strict: true</code> compiles clean, TS is on 5.x, all public types are importable from the entry, named exports exist alongside the default, and lint runs in one command.</div>
+        <div class="kv"><b>Shipped:</b> <code>strict: true</code> on TypeScript 5.x compiling clean (<code>skipLibCheck</code> + <code>"types": []</code> keep the build DOM/ES-only); typed <code>clock</code> callback and <code>render</code>, portable <code>ReturnType&lt;typeof setInterval&gt;</code> with no <code>NodeJS</code>/node-reference leak in the emitted <code>.d.ts</code>; all public types re-exported plus named <code>now</code>/<code>clock</code>/<code>stop</code>; ESLint 9 flat config + <code>typescript-eslint</code> + Prettier via <code>npm run lint</code>. Tests (19) and build stay green.</div>
       </div>
       <details class="prompt">
         <summary>▸ Copy-paste prompt for this milestone</summary>

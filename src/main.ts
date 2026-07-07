@@ -1,24 +1,19 @@
 import { getMetatime, MetatimeTime } from "./time";
 import { MetatimeFormatting, render } from "./formatting";
-import { movement, stop } from "./movement";
+import { movement, stop, IntervalHandle } from "./movement";
 
 // Describes the time object the user can interact with
-interface MetatimeInterface {
+export interface MetatimeInterface {
     days: number,
     clicks: number,
     ticks: number,
     blicks: number,
-    render: Function
+    render: (formatting?: MetatimeFormatting) => string
 }
 
 // Describes the configuration object
-interface MetatimeConfig {
+export interface MetatimeConfig {
     precision?: number,
-}
-
-// Default config
-const defaultOptions: MetatimeConfig = {
-    precision: 1000,
 }
 
 /**
@@ -35,13 +30,13 @@ function createPublicAPI(metatime: MetatimeTime): MetatimeInterface {
 
 /**
  * Creates a clock and streams the time in metatime formatting until stopped
- * @param callback Runs on every clock update and gets passed the current time as a string
+ * @param callback Runs on every clock update and gets passed the current metatime object
  * @param options Configuration object
  * @returns A reference to a JS interval
  */
-function clock(callback: Function, options?: MetatimeConfig) {
-    const config: MetatimeConfig = { ...defaultOptions, ...options };
-    return movement(config.precision, () => {
+function clock(callback: (time: MetatimeInterface) => void, options?: MetatimeConfig): IntervalHandle {
+    const { precision = 1000 } = options ?? {};
+    return movement(precision, () => {
         const metatime = getMetatime(new Date());
         callback(createPublicAPI(metatime));
     });
@@ -61,4 +56,6 @@ const Metatime = {
     now
 }
 
+export { now, clock, stop };
+export type { MetatimeTime, MetatimeFormatting, IntervalHandle };
 export default Metatime;

@@ -14,12 +14,12 @@ This document maps the current state of the project (the "unknown unknowns"), se
 - **`padTime` only handled width 2.** The spec promises "the number of subsequent letters defines the number of forced digits," but `ccc` silently rendered unpadded. Fixed: arbitrary widths pad correctly.
 - **`now(options)` accepted a config and silently ignored it** (the merge was commented out). Fixed by removing the parameter — an honest signature beats a lying one. (`precision` only ever meant something for `clock()`.) This is a breaking change; fine pre-1.0, and the README gets synced in M5.
 
-### Typing & toolchain (M2)
+### Typing & toolchain (fixed in M2)
 
-- `tsconfig.json` has **`strict` off** (only `noImplicitAny`). That's why holes like passing an optional `precision?: number` into a required `number` parameter compile at all. *Why it matters:* strict mode is the compiler doing free code review on every keystroke.
-- Callbacks are typed as **`Function`** (`src/main.ts`) and `stop` takes **`any`** (`src/movement.ts`) — consumers get zero signature help. `NodeJS.Timer` leaks a Node-only type into a browser-facing library; `ReturnType<typeof setInterval>` is the portable idiom.
-- **`MetatimeTime` and `MetatimeFormatting` are unreachable by consumers** — they're exported from their modules but never re-exported through the entry point. Anyone typing their own variables against your library can't.
-- TypeScript 4.5 and the 2021 webpack stack are several major versions behind.
+- ~~`tsconfig.json` has **`strict` off** (only `noImplicitAny`).~~ Fixed: `strict: true` on TS 5.x, compiling clean. The one real hole it exposed — an optional `precision?: number` flowing into a required `number` param — is fixed properly (destructured default, no `!`/`as`). `skipLibCheck: true` and `"types": []` were added so third-party `.d.ts` conflicts don't block the build and the library resolves against DOM/ES globals only.
+- ~~Callbacks are typed as **`Function`** and `stop` takes **`any`**; `NodeJS.Timer` leaks a Node-only type.~~ Fixed: the `clock` callback is `(time: MetatimeInterface) => void`, `render` is `(formatting?: MetatimeFormatting) => string`, and `movement`/`stop` use `ReturnType<typeof setInterval>` — which, with `"types": []`, emits `number` in the `.d.ts` so no `NodeJS`/`/// <reference types="node" />` reaches consumers.
+- ~~**`MetatimeTime` and `MetatimeFormatting` are unreachable by consumers.**~~ Fixed: `main.ts` re-exports `MetatimeTime`, `MetatimeFormatting`, `MetatimeConfig`, and `MetatimeInterface`, and adds named `now`/`clock`/`stop` exports alongside the default.
+- ~~TypeScript 4.5 and the 2021 webpack stack are several major versions behind.~~ TypeScript is on 5.x and `@types/node` is unpinned (`^22`). ESLint 9 (flat config) + `typescript-eslint` + Prettier now run via `npm run lint`. (The webpack stack itself is replaced in M3.)
 
 ### Packaging (M3) — *the most broken layer*
 
@@ -55,10 +55,11 @@ Sequencing rationale: safety net first (M1), then compiler rigor (M2) because st
 
 Vitest installed with `npm test` / `npm run test:watch`; table-driven tests pin `getMetatime` against the README conversion table plus boundary sweeps, and `render` against every style and width. Fixed: integer-math conversion (uniform truncation), arbitrary-width padding, `now()` signature honesty.
 
-### M2 — Typing & toolchain
+### ✅ M2 — Typing & toolchain *(done)*
 
 **Goal:** the compiler catches the next bug before a test does.
 **Done when:** `strict: true` compiles clean, TS is on 5.x, all public types are importable from the package entry, named exports exist alongside the default, and lint runs in one command.
+**Shipped:** `strict: true` on TypeScript 5.x compiling clean (`skipLibCheck` + `"types": []` keep the build DOM/ES-only); typed `clock` callback and `render`, portable `ReturnType<typeof setInterval>` with no `NodeJS`/node-reference leak in the emitted `.d.ts`; `MetatimeTime`/`MetatimeFormatting`/`MetatimeConfig`/`MetatimeInterface` re-exported plus named `now`/`clock`/`stop`; ESLint 9 flat config + `typescript-eslint` + Prettier via `npm run lint`. Tests (19) and build stay green.
 
 > **Prompt:** Execute Milestone 2 from docs/ROADMAP.md: upgrade TypeScript to 5.x, turn on `"strict": true` in tsconfig and fix every resulting error properly (no `as any` escapes). Replace the `Function` callback types in src/main.ts with a typed signature, replace `stop(movement: any)` and `NodeJS.Timer` in src/movement.ts with `ReturnType<typeof setInterval>`. Re-export `MetatimeTime`, `MetatimeFormatting`, and `MetatimeConfig` from src/main.ts and add named exports for `now`, `clock`, `stop` alongside the default export. Add ESLint (flat config) + Prettier with a `lint` script. Run the tests and the build to verify nothing regressed, and update CLAUDE.md where it describes the old setup.
 
