@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Metatime</title>
+  </head>
+
+  <body>
+    <h1>Metatime</h1>
+    <p>This is a simple and pure frontend to test out the metatime library during development.</p>
+    <h2>Metatime on first page load</h2>
+    <p id="now"></p>
+    <h2>Metatime clock</h2>
+    <p id="clock"></p>
+    <button id="stop">Stop clock</button>
+    <h2>Reference time in UTC</h2>
+    <p id="utc"></p>
+
+    <script type="module">
+      import Metatime from '../src/main.ts';
+
+      const nowEl = document.getElementById('now');
+      const now = Metatime.now();
+      nowEl.innerText = now.render();
+
+      const clockEl = document.getElementById('clock');
+      const options = { precision: 1000 };
+      const clock = Metatime.clock((time) => {
+        console.log(time);
+        clockEl.innerText = time.render({ display: 'dd.cc.tt.bb' });
+      }, options);
+
+      const stopBtn = document.getElementById('stop');
+      stopBtn.addEventListener('click', () => {
+        Metatime.stop(clock);
+      });
+
+      const utcEl = document.getElementById('utc');
+      const handler = () => {
+        const date = new Date();
+        const h = date.getUTCHours();
+        const m = date.getUTCMinutes();
+        const s = date.getUTCSeconds();
+        utcEl.innerText = h + ':' + m + ':' + s;
+      };
+      setInterval(handler, 1000);
+    </script>
+  </body>
+</html>

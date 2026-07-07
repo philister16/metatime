@@ -3,14 +3,30 @@
   "version": "0.2.1",
   "description": "Reimagine time for the metaverse",
   "main": "lib/main.js",
+  "module": "lib/main.mjs",
   "types": "lib/main.d.ts",
+  "unpkg": "lib/main.global.js",
+  "jsdelivr": "lib/main.global.js",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./lib/main.d.ts",
+      "import": "./lib/main.mjs",
+      "require": "./lib/main.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib"
+  ],
   "scripts": {
-    "dev": "webpack serve --mode development --config-name dev-server --open",
-    "build": "webpack --mode production --config-name node --config-name browser",
+    "dev": "vite",
+    "build": "tsup",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "prepublishOnly": "npm run build && npm test"
   },
   "repository": {
     "type": "git",
@@ -25,18 +41,14 @@
   "devDependencies": {
     "@eslint/js": "^9.17.0",
     "@types/node": "^22.10.0",
-    "clean-webpack-plugin": "^4.0.0",
     "eslint": "^9.17.0",
     "eslint-config-prettier": "^9.1.0",
     "globals": "^15.14.0",
-    "html-webpack-plugin": "^5.5.0",
     "prettier": "^3.4.2",
-    "ts-loader": "^9.2.6",
+    "tsup": "^8.5.0",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.18.0",
-    "vitest": "^4.1.10",
-    "webpack": "^5.65.0",
-    "webpack-cli": "^4.9.1",
-    "webpack-dev-server": "^4.7.2"
+    "vite": "^7.0.0",
+    "vitest": "^4.1.10"
   }
 }

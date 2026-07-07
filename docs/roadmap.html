@@ -210,8 +210,8 @@
     <div class="kpis">
       <div class="card kpi">
         <div class="label">Milestones</div>
-        <div class="value">2<small>&thinsp;/&thinsp;5 done</small></div>
-        <div class="meter" role="img" aria-label="2 of 5 milestones complete"><span style="width:40%"></span></div>
+        <div class="value">3<small>&thinsp;/&thinsp;5 done</small></div>
+        <div class="meter" role="img" aria-label="3 of 5 milestones complete"><span style="width:60%"></span></div>
       </div>
       <div class="card kpi">
         <div class="label">Audit findings</div>
@@ -220,8 +220,8 @@
       </div>
       <div class="card kpi">
         <div class="label">Fixed so far</div>
-        <div class="value">7<small>&thinsp;/&thinsp;21</small></div>
-        <div class="note">3 correctness (M1) + 4 typing (M2)</div>
+        <div class="value">11<small>&thinsp;/&thinsp;21</small></div>
+        <div class="note">3 correctness (M1) + 4 typing (M2) + 4 packaging (M3)</div>
       </div>
       <div class="card kpi">
         <div class="label">Tests passing</div>
@@ -247,9 +247,9 @@
         <div class="mtitle">Typing &amp; toolchain</div>
         <div class="mwhy">Strict mode reshapes the emitted declarations — do it before packaging.</div>
       </div>
-      <div class="card step">
-        <div class="dotline"><span class="dot">3</span><span class="rail"></span></div>
-        <div class="mid">M3</div>
+      <div class="card step done">
+        <div class="dotline"><span class="dot">✓</span><span class="rail"></span></div>
+        <div class="mid">M3 · Done</div>
         <div class="mtitle">Packaging &amp; publish</div>
         <div class="mwhy">Ship the fixed types; make a clean checkout publishable.</div>
       </div>
@@ -274,7 +274,7 @@
 
     <div class="card chart">
       <div class="chart-title">Audit findings per layer</div>
-      <div class="chart-sub">21 findings total · green = fixed in M1–M2, blue = open</div>
+      <div class="chart-sub">21 findings total · green = fixed in M1–M3, blue = open</div>
 
       <div class="row" title="Correctness — 3 findings, all fixed in M1">
         <div class="name">Correctness <span class="m">· M1</span></div>
@@ -286,10 +286,10 @@
         <div class="track"><span class="bar fixed" style="width:66.7%"></span></div>
         <div class="count"><b>4</b> · all fixed ✓</div>
       </div>
-      <div class="row" title="Packaging — 4 open findings; most broken layer">
+      <div class="row" title="Packaging — 4 findings, all fixed in M3">
         <div class="name">Packaging <span class="m">· M3</span></div>
-        <div class="track"><span class="bar open" style="width:66.7%"></span></div>
-        <div class="count"><b>4</b> open · ⚠ most broken</div>
+        <div class="track"><span class="bar fixed" style="width:66.7%"></span></div>
+        <div class="count"><b>4</b> · all fixed ✓</div>
       </div>
       <div class="row" title="API &amp; runtime — 4 open findings">
         <div class="name">API &amp; runtime <span class="m">· M4</span></div>
@@ -328,22 +328,22 @@
             <li><s><b><code>strict</code> is off</b> (only <code>noImplicitAny</code>) — why holes like optional-into-required <code>precision</code> compile at all.</s> Fixed: <code>strict: true</code> on TS 5.x, clean.</li>
             <li><s><b>Callbacks typed as <code>Function</code>, <code>stop</code> takes <code>any</code>,</b> and <code>NodeJS.Timer</code> leaks a Node-only type into a browser-facing library.</s> Fixed: typed signatures + <code>ReturnType&lt;typeof setInterval&gt;</code> (emits <code>number</code>, no node leak).</li>
             <li><s><b><code>MetatimeTime</code> / <code>MetatimeFormatting</code> are unreachable</b> — exported from modules but never re-exported through the entry point.</s> Fixed: all public types re-exported, plus named <code>now</code>/<code>clock</code>/<code>stop</code>.</li>
-            <li><s><b>TypeScript 4.5 and a 2021 webpack stack</b> are several major versions behind.</s> Fixed: TS 5.x + ESLint 9/Prettier via <code>npm run lint</code> (webpack swap is M3).</li>
+            <li><s><b>TypeScript 4.5 and a 2021 webpack stack</b> are several major versions behind.</s> Fixed: TS 5.x + ESLint 9/Prettier via <code>npm run lint</code> (webpack replaced by tsup + Vite in M3).</li>
           </ul>
           <p class="why"><b>Why it mattered:</b> strict mode is the compiler doing free code review on every keystroke.</p>
         </div>
       </details>
 
       <details class="layer">
-        <summary>Packaging <span class="chip">M3</span> <span class="chip hot">most broken layer</span><span class="chev">›</span></summary>
+        <summary>Packaging <span class="chip done">✓ fixed in M3</span><span class="chev">›</span></summary>
         <div class="layer-body">
           <ul>
-            <li><b>A clean-checkout <code>npm publish</code> ships a broken package.</b> <code>lib/</code> is gitignored and there's no <code>prepublishOnly</code> hook — nothing enforces that <code>main</code>/<code>types</code> targets exist.</li>
-            <li><b><code>lib/main.d.ts</code> leaks <code>/// &lt;reference types="node" /&gt;</code></b> onto every consumer, browser users included.</li>
-            <li><b>UMD-only output.</b> No ESM build, no <code>exports</code> map, no <code>sideEffects: false</code> — not tree-shakeable, and <code>browser.js</code> isn't wired to any package field.</li>
-            <li><b>No <code>files</code> field</b> — <code>src/</code> and config files ship in the tarball as bloat.</li>
+            <li><s><b>A clean-checkout <code>npm publish</code> ships a broken package.</b> <code>lib/</code> is gitignored and there's no <code>prepublishOnly</code> hook — nothing enforces that <code>main</code>/<code>types</code> targets exist.</s> Fixed: <code>prepublishOnly</code> runs <code>build &amp;&amp; test</code>.</li>
+            <li><s><b><code>lib/main.d.ts</code> leaks <code>/// &lt;reference types="node" /&gt;</code></b> onto every consumer, browser users included.</s> Fixed in M2's typing work; tsup emits a clean bundled <code>.d.ts</code>.</li>
+            <li><s><b>UMD-only output.</b> No ESM build, no <code>exports</code> map, no <code>sideEffects: false</code> — not tree-shakeable, and <code>browser.js</code> isn't wired to any package field.</s> Fixed: tsup emits ESM + CJS + IIFE with an <code>exports</code> map, <code>sideEffects: false</code>, and <code>unpkg</code>/<code>jsdelivr</code> pointing at the IIFE.</li>
+            <li><s><b>No <code>files</code> field</b> — <code>src/</code> and config files ship in the tarball as bloat.</s> Fixed: <code>files: ["lib"]</code> — the tarball is <code>lib/**</code> + <code>package.json</code> + readme only.</li>
           </ul>
-          <p class="why"><b>Why it matters:</b> packaging bugs are invisible to you (your dev setup works) and hit only your users — the classic library-author blind spot.</p>
+          <p class="why"><b>Why it mattered:</b> packaging bugs are invisible to you (your dev setup works) and hit only your users — the classic library-author blind spot.</p>
         </div>
       </details>
 
@@ -404,11 +404,12 @@
       </details>
     </div>
 
-    <div class="card milestone">
-      <div class="m-head"><span class="mnum">M3</span><h3>Packaging &amp; publish pipeline</h3></div>
+    <div class="card milestone done">
+      <div class="m-head"><span class="mnum">M3 · DONE ✓</span><h3>Packaging &amp; publish pipeline</h3></div>
       <div class="m-body">
         <div class="kv"><b>Goal:</b> a clean checkout can <code>npm publish</code> a package that works for CJS, ESM, browser, and TypeScript consumers.</div>
         <div class="kv"><b>Done when:</b> <code>npm pack --dry-run</code> shows a tarball with working <code>main</code>/<code>module</code>/<code>types</code>/<code>exports</code> targets and nothing else; CI runs tests + build on every push.</div>
+        <div class="kv"><b>Shipped:</b> webpack replaced by <b>tsup</b> emitting <code>lib/main.js</code> (CJS), <code>lib/main.mjs</code> (ESM), <code>lib/main.global.js</code> (IIFE global <code>Metatime</code>), and a clean <code>lib/main.d.ts</code>. <code>package.json</code> gained an <code>exports</code> map, <code>module</code>/<code>unpkg</code>/<code>jsdelivr</code> fields, <code>sideEffects: false</code>, <code>files: ["lib"]</code>, and <code>prepublishOnly: build &amp;&amp; test</code>. Dev demo moved to <b>Vite</b> (<code>demo/</code>); the whole webpack stack was removed. GitHub Actions runs lint + test + build on Node 20 &amp; 22. Verified: the packed tarball imports cleanly from both CJS <code>require</code> and ESM <code>import</code> (default + named exports resolve).</div>
       </div>
       <details class="prompt">
         <summary>▸ Copy-paste prompt for this milestone</summary>

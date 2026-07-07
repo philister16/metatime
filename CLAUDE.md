@@ -16,8 +16,8 @@ A day is 1,000,000 blicks = 86,400,000 ms, identical to a UTC day, which is why 
 
 ## Commands
 
-- `npm run dev` — webpack dev server on port 9000 with live reload (uses the `dev-server` config, serves `src/index.html`)
-- `npm run build` — production build emitting `lib/main.js` (Node/UMD), `lib/browser.js` (browser/UMD, global `Metatime`), and per-module `.d.ts` files
+- `npm run dev` — Vite dev server on port 9000 with live reload, serving the `demo/` demo (which imports `src/main.ts` directly)
+- `npm run build` — tsup production build emitting `lib/main.js` (CJS), `lib/main.mjs` (ESM), `lib/main.global.js` (IIFE, browser global `Metatime`), and `lib/main.d.ts` (+ sourcemaps)
 - `npm test` — vitest, runs `test/*.test.ts`; `npm run test:watch` for watch mode
 - `npm run lint` — ESLint (flat config, `eslint.config.mjs`) over the repo; `npm run format` runs Prettier `--write`
 
@@ -25,24 +25,29 @@ Tests are the safety net for the conversion math — run them after touching `ti
 
 ## Docs (`docs/`)
 
-- `docs/ROADMAP.md` — the sequenced improvement plan (M1–M2 done: tests + correctness, typing + toolchain; M3–M5 pending: packaging, runtime quality, spec overhaul). Each milestone carries a copy-paste prompt; those prompts reference `docs/ROADMAP.md` by path.
+- `docs/ROADMAP.md` — the sequenced improvement plan (M1–M3 done: tests + correctness, typing + toolchain, packaging + publish pipeline; M4–M5 pending: runtime quality, spec overhaul). Each milestone carries a copy-paste prompt; those prompts reference `docs/ROADMAP.md` by path.
 - `docs/roadmap.html` — self-contained, dependency-free visualization of the roadmap (open directly in a browser; no server). Its KPI numbers, milestone statuses, and findings chart are hand-maintained copies of ROADMAP.md content — **when a milestone lands or findings change, update ROADMAP.md and roadmap.html together**, and re-check both light and dark rendering.
 
 **Keep this file updated.** Whenever a change alters a fact stated here (commands, build outputs, structure, milestone status), edit CLAUDE.md in the same session — a stale fact here misleads every future session.
 
 ## Build architecture
 
-`webpack.config.js` exports an **array of three configs** that share `generalConfig` (entry `src/main.ts`, ts-loader):
+`tsup.config.ts` (esbuild-based) builds the single `src/main.ts` entry into three formats plus declarations, all in `lib/` (target `es2018`, unminified with sourcemaps, `clean: true` wipes `lib/` first). Because `package.json` has no `"type"` field, tsup picks these extensions:
 
-- `node` — `target: node`, emits `lib/main.js`, UMD with `libraryExport: default`
-- `browser` — `target: web`, emits `lib/browser.js`, UMD exposed as global `Metatime`
-- `dev-server` — extends `browser`, adds the HTML plugin for local dev
+- `lib/main.js` — **CJS** (keeps the historical `main` filename)
+- `lib/main.mjs` — **ESM**
+- `lib/main.global.js` — **IIFE**, browser global `Metatime` (`globalName: 'Metatime'`)
+- `lib/main.d.ts` — bundled declarations (clean of `NodeJS`/node references because tsconfig sets `"types": []` + `skipLibCheck`)
 
-`libraryExport: 'default'` means consumers get the default export directly (the `Metatime` object), not `.default`. `package.json` points `main`/`types` at `lib/main.js` / `lib/main.d.ts`. TypeScript targets ES5 with `es6` modules and emits declarations.
+**Packaging (`package.json`).** `main`→CJS, `module`→ESM, `types`→d.ts, `unpkg`/`jsdelivr`→IIFE for CDN. The `exports` map resolves `import`→`.mjs`, `require`→`.js`, `types`→`.d.ts` (plus `./package.json`). `sideEffects: false` lets bundlers tree-shake; `files: ["lib"]` ships only the build (README/LICENSE are auto-included). `prepublishOnly` runs `npm run build && npm test`, so a clean checkout can't publish stale or broken output. `package-lock.json` is committed, so CI uses `npm ci`.
+
+**Browser global shape (changed in M3).** The old webpack UMD used `libraryExport: 'default'`, so the global `Metatime` *was* the default object. tsup's IIFE exposes the module **namespace** instead — `{ default, now, clock, stop }`. Because M2 added named `now`/`clock`/`stop` exports, `Metatime.now()`/`.clock()`/`.stop()` still work identically; the default object is additionally reachable at `Metatime.default`. Same story for a CJS `require('metatime')`: named methods work directly, `.default` is the object.
+
+**Dev demo.** `demo/index.html` imports `src/main.ts` as an ES module; `vite.config.ts` serves it via `npm run dev` (root `demo/`, port 9000, `server.fs.allow: ['..']` so it can reach `../src`). Vite/tsup replaced the entire webpack stack (webpack, ts-loader, html/clean-webpack-plugin, webpack-dev-server) in M3. `.github/workflows/ci.yml` runs lint + test + build on Node 20 & 22 for every push/PR.
 
 ## Code structure (`src/`)
 
-The public surface is a single default-exported object with three methods, assembled in `main.ts`. `main.ts` also provides **named exports** (`now`, `clock`, `stop`) alongside the default, and re-exports the public types `MetatimeTime`, `MetatimeFormatting`, `MetatimeConfig`, `MetatimeInterface`, and `IntervalHandle` so consumers can type against them. (The UMD builds still only expose the default object as global `Metatime`; the named/type exports serve ESM + TypeScript consumers — module-shape work is M3.)
+The public surface is a single default-exported object with three methods, assembled in `main.ts`. `main.ts` also provides **named exports** (`now`, `clock`, `stop`) alongside the default, and re-exports the public types `MetatimeTime`, `MetatimeFormatting`, `MetatimeConfig`, `MetatimeInterface`, and `IntervalHandle` so consumers can type against them. (The IIFE build exposes the module namespace as global `Metatime`, so `Metatime.now()` and friends resolve via the named exports; see Build architecture for the shape.)
 
 - `main.ts` — public API (`now()`, `clock()`, `stop()`). Wraps raw time objects via `createPublicAPI`, which spreads the `MetatimeTime` and attaches a bound `render` method. `MetatimeConfig.precision` (default 1000ms) controls clock interval granularity; `clock` destructures it with a default (`const { precision = 1000 } = options ?? {}`). The `clock` callback is typed `(time: MetatimeInterface) => void` and `render` as `(formatting?: MetatimeFormatting) => string` — no more bare `Function`.
 - `time.ts` — `getMetatime(date)`: the core conversion. Reads UTC ms-since-midnight and truncates to whole blicks using exact integer math (`Math.floor(ms * 10 / 864)`, since 1 blick = 864/10 ms), then splits with `%`/`÷` by 100. Never use float division by `86.4` here — it's not float-representable and caused boundary off-by-ones. Rounding rule is uniform truncation.
