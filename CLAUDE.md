@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Metatime is both a **specification** (in `README.md`) and a **reference library** for a decimal timekeeping system aimed at the metaverse. It replaces sexagesimal UTC (hours/minutes/seconds) with a base-10 scheme derived from a Gregorian day. Timezone-free: everything is anchored to UTC-0 midnight.
+Metatime is both a **specification** (in `SPEC.md`) and a **reference library** (documented in `README.md`) for a decimal timekeeping system aimed at the metaverse. It replaces sexagesimal UTC (hours/minutes/seconds) with a base-10 scheme derived from a Gregorian day. Timezone-free: everything is anchored to UTC-0 midnight. (As of M5 the spec and the library docs are separate files — `SPEC.md` is normative and versioned **1.0**; `README.md` documents only this JS implementation and states which spec version it implements.)
 
 The unit hierarchy (memorize this — it drives all the math):
 
@@ -12,7 +12,7 @@ The unit hierarchy (memorize this — it drives all the math):
 - 1 click = 100 **ticks** (1 tick = 8,640 ms ≈ 8.64s)
 - 1 tick = 100 **blicks** (1 blick = 86.4 ms)
 
-A day is 1,000,000 blicks = 86,400,000 ms, identical to a UTC day, which is why the two systems interconvert cleanly. When changing conversion logic, cross-check against the UTC↔Metatime table in `README.md`.
+A day is 1,000,000 blicks = 86,400,000 ms, identical to a UTC day, which is why the two systems interconvert cleanly. When changing conversion logic, cross-check against the UTC↔Metatime table in `SPEC.md` (§7).
 
 ## Commands
 
@@ -23,9 +23,13 @@ A day is 1,000,000 blicks = 86,400,000 ms, identical to a UTC day, which is why 
 
 Tests are the safety net for the conversion math — run them after touching `time.ts` or `formatting.ts`. `time.test.ts` pins `getMetatime` against the README conversion table plus boundary/ms sweeps; `formatting.test.ts` pins `render` across styles and widths. Lint is ESLint 9 + `typescript-eslint` (non-type-checked `recommended`) with `eslint-config-prettier`; `.js`/`.cjs` build files (e.g. `webpack.config.js`) are linted as CommonJS Node. TypeScript is on **5.x with `strict: true`**; the tsconfig sets `skipLibCheck: true` and `"types": []` (the library uses only DOM/ES globals, so `ReturnType<typeof setInterval>` resolves to `number` and no `NodeJS`/`/// <reference types="node" />` leaks into the emitted `.d.ts`). `@types/node` is now unpinned (`^22`); it's only used by the build tooling, not the library types.
 
+- `SPEC.md` — the **normative, versioned (1.0)** Metatime specification: units, UTC-0 anchoring, date model (a clock, not a calendar — durable timestamps pair the UTC ISO date with the intraday reading; the `days` day-of-month field is a display convenience only), truncation rounding, notation grammar, UTC↔Metatime tables, and a conformance section. Split out of the README in M5. `time.ts`/`formatting.ts` are the reference implementation of §6/§3 — keep them and the spec in sync.
+- `README.md` — documents **only the JS library** (install, usage, API reference, types) and states it implements SPEC.md v1.0. Every code example in it is verified against the built package (see below). No spec/notation theory lives here anymore — it links to `SPEC.md`.
+- `LICENSE` (MIT) and `CHANGELOG.md` (Keep a Changelog) are top-level files as of M5; the README no longer carries inline license text.
+
 ## Docs (`docs/`)
 
-- `docs/ROADMAP.md` — the sequenced improvement plan (M1–M3 done: tests + correctness, typing + toolchain, packaging + publish pipeline; M4–M5 pending: runtime quality, spec overhaul). Each milestone carries a copy-paste prompt; those prompts reference `docs/ROADMAP.md` by path.
+- `docs/ROADMAP.md` — the sequenced improvement plan (M1–M5 all done: tests + correctness, typing + toolchain, packaging + publish pipeline, runtime quality, spec overhaul). Each milestone carries a copy-paste prompt; those prompts reference `docs/ROADMAP.md` by path.
 - `docs/roadmap.html` — self-contained, dependency-free visualization of the roadmap (open directly in a browser; no server). Its KPI numbers, milestone statuses, and findings chart are hand-maintained copies of ROADMAP.md content — **when a milestone lands or findings change, update ROADMAP.md and roadmap.html together**, and re-check both light and dark rendering.
 
 **Keep this file updated.** Whenever a change alters a fact stated here (commands, build outputs, structure, milestone status), edit CLAUDE.md in the same session — a stale fact here misleads every future session.
@@ -39,7 +43,7 @@ Tests are the safety net for the conversion math — run them after touching `ti
 - `lib/main.global.js` — **IIFE**, browser global `Metatime` (`globalName: 'Metatime'`)
 - `lib/main.d.ts` — bundled declarations (clean of `NodeJS`/node references because tsconfig sets `"types": []` + `skipLibCheck`)
 
-**Packaging (`package.json`).** `main`→CJS, `module`→ESM, `types`→d.ts, `unpkg`/`jsdelivr`→IIFE for CDN. The `exports` map resolves `import`→`.mjs`, `require`→`.js`, `types`→`.d.ts` (plus `./package.json`). `sideEffects: false` lets bundlers tree-shake; `files: ["lib"]` ships only the build (README/LICENSE are auto-included). `prepublishOnly` runs `npm run build && npm test`, so a clean checkout can't publish stale or broken output. `package-lock.json` is committed, so CI uses `npm ci`.
+**Packaging (`package.json`).** `main`→CJS, `module`→ESM, `types`→d.ts, `unpkg`/`jsdelivr`→IIFE for CDN. The `exports` map resolves `import`→`.mjs`, `require`→`.js`, `types`→`.d.ts` (plus `./package.json`). `sideEffects: false` lets bundlers tree-shake; `files: ["lib", "SPEC.md", "CHANGELOG.md"]` ships the build plus the normative spec and changelog (README/LICENSE are auto-included), so the published package carries the spec version it implements. `prepublishOnly` runs `npm run build && npm test`, so a clean checkout can't publish stale or broken output. `package-lock.json` is committed, so CI uses `npm ci`.
 
 **Browser global shape (changed in M3).** The old webpack UMD used `libraryExport: 'default'`, so the global `Metatime` *was* the default object. tsup's IIFE exposes the module **namespace** instead — `{ default, now, clock, stop }`. Because M2 added named `now`/`clock`/`stop` exports, `Metatime.now()`/`.clock()`/`.stop()` still work identically; the default object is additionally reachable at `Metatime.default`. Same story for a CJS `require('metatime')`: named methods work directly, `.default` is the object.
 
@@ -58,4 +62,4 @@ Data flows one direction: `main` calls `getMetatime` (time.ts) to produce a plai
 
 ## Conventions
 
-Metatime strings use a full stop `.` as separator (deliberately distinct from UTC's colon) and are written largest-to-smallest unit: `days.clicks.ticks.blicks`. When editing `render` or the spec, keep the library output consistent with the notation rules documented in `README.md`.
+Metatime strings use a full stop `.` as separator (deliberately distinct from UTC's colon) and are written largest-to-smallest unit: `days.clicks.ticks.blicks`. When editing `render` or the spec, keep the library output consistent with the normative notation rules in `SPEC.md` (§3).

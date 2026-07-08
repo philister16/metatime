@@ -210,8 +210,8 @@
     <div class="kpis">
       <div class="card kpi">
         <div class="label">Milestones</div>
-        <div class="value">4<small>&thinsp;/&thinsp;5 done</small></div>
-        <div class="meter" role="img" aria-label="4 of 5 milestones complete"><span style="width:80%"></span></div>
+        <div class="value">5<small>&thinsp;/&thinsp;5 done</small></div>
+        <div class="meter" role="img" aria-label="5 of 5 milestones complete"><span style="width:100%"></span></div>
       </div>
       <div class="card kpi">
         <div class="label">Audit findings</div>
@@ -220,8 +220,8 @@
       </div>
       <div class="card kpi">
         <div class="label">Fixed so far</div>
-        <div class="value">15<small>&thinsp;/&thinsp;21</small></div>
-        <div class="note">3 correctness (M1) + 4 typing (M2) + 4 packaging (M3) + 4 runtime (M4)</div>
+        <div class="value">21<small>&thinsp;/&thinsp;21</small></div>
+        <div class="note">3 correctness (M1) + 4 typing (M2) + 4 packaging (M3) + 4 runtime (M4) + 6 spec (M5)</div>
       </div>
       <div class="card kpi">
         <div class="label">Tests passing</div>
@@ -259,9 +259,9 @@
         <div class="mtitle">API &amp; runtime quality</div>
         <div class="mwhy">Drift-free clock and loud failures, on top of a solid base.</div>
       </div>
-      <div class="card step">
-        <div class="dotline"><span class="dot">5</span><span class="rail"></span></div>
-        <div class="mid">M5</div>
+      <div class="card step done">
+        <div class="dotline"><span class="dot">✓</span><span class="rail"></span></div>
+        <div class="mid">M5 · Done</div>
         <div class="mtitle">Spec overhaul</div>
         <div class="mwhy">Written last, so it documents a settled API.</div>
       </div>
@@ -274,7 +274,7 @@
 
     <div class="card chart">
       <div class="chart-title">Audit findings per layer</div>
-      <div class="chart-sub">21 findings total · green = fixed in M1–M4, blue = open</div>
+      <div class="chart-sub">21 findings total · all fixed across M1–M5</div>
 
       <div class="row" title="Correctness — 3 findings, all fixed in M1">
         <div class="name">Correctness <span class="m">· M1</span></div>
@@ -296,15 +296,14 @@
         <div class="track"><span class="bar fixed" style="width:66.7%"></span></div>
         <div class="count"><b>4</b> · all fixed ✓</div>
       </div>
-      <div class="row" title="Spec — 6 open findings">
+      <div class="row" title="Spec — 6 findings, all fixed in M5">
         <div class="name">Spec <span class="m">· M5</span></div>
-        <div class="track"><span class="bar open" style="width:100%"></span></div>
-        <div class="count"><b>6</b> open</div>
+        <div class="track"><span class="bar fixed" style="width:100%"></span></div>
+        <div class="count"><b>6</b> · all fixed ✓</div>
       </div>
 
       <div class="legend">
-        <span class="key"><span class="swatch" style="background:var(--good)"></span>Fixed in M1</span>
-        <span class="key"><span class="swatch" style="background:var(--accent)"></span>Open</span>
+        <span class="key"><span class="swatch" style="background:var(--good)"></span>Fixed in M1–M5</span>
       </div>
     </div>
 
@@ -361,17 +360,17 @@
       </details>
 
       <details class="layer">
-        <summary>Spec <span class="chip">M5</span><span class="chev">›</span></summary>
+        <summary>Spec <span class="chip done">✓ fixed in M5</span><span class="chev">›</span></summary>
         <div class="layer-body">
           <ul>
-            <li><b>Spec and library docs share one document with no boundary</b> — a reader can't tell what's normative from what's one implementation's API.</li>
-            <li><b>The spec has no version</b> — no way to say "library 0.3.0 implements spec 1.0," which matters the moment anyone else implements it.</li>
-            <li><b>No epoch or date model.</b> <code>days</code> is the day-of-month, so <code>08.20.95</code> is ambiguous across months and years.</li>
-            <li><b>No rounding rule.</b> M1 implemented truncation; the spec should say so normatively.</li>
-            <li><b>Doc/code mismatches:</b> named imports that don't exist, a render example whose output is impossible, <code>day</code> vs <code>days</code>, stale <code>now()</code> options.</li>
-            <li><b>No standalone <code>LICENSE</code> file</b> — inline MIT only; tooling won't detect it reliably.</li>
+            <li><s><b>Spec and library docs share one document with no boundary</b> — a reader can't tell what's normative from what's one implementation's API.</s> Fixed: normative <code>SPEC.md</code> split from a library-only <code>README.md</code>.</li>
+            <li><s><b>The spec has no version</b> — no way to say "library 0.3.0 implements spec 1.0," which matters the moment anyone else implements it.</s> Fixed: <code>SPEC.md</code> is versioned <b>1.0</b> with a conformance section; the README states it implements v1.0.</li>
+            <li><s><b>No epoch or date model.</b> <code>days</code> is the day-of-month, so <code>08.20.95</code> is ambiguous across months and years.</s> Fixed: Metatime is defined as a clock, not a calendar — a durable timestamp is the UTC ISO date + intraday reading; <code>days</code> is documented as a day-of-month convenience.</li>
+            <li><s><b>No rounding rule.</b> M1 implemented truncation; the spec should say so normatively.</s> Fixed: uniform truncation is now normative (§6).</li>
+            <li><s><b>Doc/code mismatches:</b> named imports that don't exist, a render example whose output is impossible, <code>day</code> vs <code>days</code>, stale <code>now()</code> options.</s> Fixed: every example corrected and verified against the built library.</li>
+            <li><s><b>No standalone <code>LICENSE</code> file</b> — inline MIT only; tooling won't detect it reliably.</s> Fixed: top-level <code>LICENSE</code> added (plus a <code>CHANGELOG.md</code>).</li>
           </ul>
-          <p class="why"><b>Why it matters:</b> the whole point of publishing a spec is that a third party could implement it independently — today they couldn't.</p>
+          <p class="why"><b>Resolved:</b> a third party can now implement Metatime independently from <code>SPEC.md</code> v1.0, and every library example runs.</p>
         </div>
       </details>
     </div>
@@ -436,11 +435,12 @@
       </details>
     </div>
 
-    <div class="card milestone">
-      <div class="m-head"><span class="mnum">M5</span><h3>Spec overhaul</h3></div>
+    <div class="card milestone done">
+      <div class="m-head"><span class="mnum">M5 · DONE ✓</span><h3>Spec overhaul</h3></div>
       <div class="m-body">
         <div class="kv"><b>Goal:</b> a normative, versioned spec any third party could implement from — and library docs that stop lying.</div>
         <div class="kv"><b>Done when:</b> SPEC.md v1.0 exists and is self-sufficient; readme.md documents only the library and every example in it actually runs.</div>
+        <div class="kv"><b>Shipped:</b> <code>SPEC.md</code> v1.0 split out — normative units, UTC-0 anchoring, date model, truncation, notation grammar, conformance, and the UTC↔Metatime tables. Date model settled (Option 1: a clock, not a calendar — durable timestamps pair the UTC ISO date with the intraday reading; <code>days</code> is a day-of-month convenience). README rewritten as library-only, implementing v1.0, with every example verified against the built package (<code>render()</code> → <code>20.95</code>, <code>dd.cc.tt.bb</code>+<code>units</code> → <code>08dx 20cx 95tx 99bx</code>). All doc/code mismatches fixed; standalone <code>LICENSE</code> + <code>CHANGELOG.md</code> added. 37 tests + lint green.</div>
       </div>
       <details class="prompt">
         <summary>▸ Copy-paste prompt for this milestone</summary>

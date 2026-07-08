@@ -17,7 +17,9 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "lib"
+    "lib",
+    "SPEC.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "dev": "vite",
