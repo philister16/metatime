@@ -44,11 +44,16 @@ function clock(callback: (time: MetatimeInterface) => void, options?: MetatimeCo
 }
 
 /**
- * Returns the current time as a metatime object
+ * Converts a date to a metatime object. Defaults to the current moment.
+ * @param date The date to convert (defaults to `new Date()`, i.e. now)
  * @returns A metatime object with days, clicks, ticks, blicks and a render method
+ * @throws {TypeError} If `date` is not a valid `Date` instance
  */
-function now(): MetatimeInterface {
-    return createPublicAPI(getMetatime(new Date()));
+function now(date: Date = new Date()): MetatimeInterface {
+    if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+        throw new TypeError("now(date) expects a valid Date instance");
+    }
+    return createPublicAPI(getMetatime(date));
 }
 
 const Metatime = {

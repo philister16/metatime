@@ -82,14 +82,22 @@ console.log(stamp); // e.g. "2026-07-08 20.95"
 
 ## API reference
 
-### `now()`
+### `now([date])`
 
-Returns the current time as a metatime object. Takes **no arguments**.
+Converts a date to a metatime object. Called with no argument it returns the **current** time; pass a `Date` to convert an arbitrary instant. Metatime is anchored to UTC-0, so the reading is derived from the date's UTC components.
 
 ```javascript
 const time = now();
 console.log(time); // { days: 8, clicks: 20, ticks: 95, blicks: 99, render: [Function] }
+
+// Convert an arbitrary instant (12:00:00 UTC → exactly midday → click 50):
+const noon = now(new Date('2026-01-08T12:00:00Z'));
+console.log(noon.render()); // "50.00"
 ```
+
+**Parameters:**
+
+- `date` *(optional `Date`)* — the instant to convert; defaults to `new Date()`. Throws a `TypeError` if it is not a valid `Date`.
 
 **Returns:** a [`MetatimeInterface`](#metatimeinterface).
 

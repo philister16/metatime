@@ -94,6 +94,14 @@
       .pill.running { color: #fff; background: var(--ok); border-color: var(--ok); }
       .pill.error { color: #fff; background: var(--err); border-color: var(--err); }
       code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); padding: 0 .25rem; border-radius: 4px; }
+      .tz-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+      .tz-table th, .tz-table td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--border); }
+      .tz-table th { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+      .tz-table td.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .tz-table tr.shift { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+      .tz-table tr.shift td:first-child { border-left: 3px solid var(--accent); }
+      .delta { display: inline-block; min-width: 2.2rem; text-align: center; font-size: .74rem; padding: .1rem .4rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .delta.nonzero { color: #fff; background: var(--accent); border-color: var(--accent); }
     </style>
   </head>
 
@@ -182,6 +190,41 @@
         <p class="tests">Metatime is anchored to UTC-0 midnight; use this to sanity-check the values above against the README conversion table.</p>
         <div id="utc" class="out"></div>
         <div id="utc-meta" class="meta"></div>
+      </section>
+
+      <!-- ============ timezone converter ============ -->
+      <section>
+        <h2>timezone converter (one instant across zones)</h2>
+        <p class="tests">Tests: <code>now(date)</code> converting an arbitrary <code>Date</code>. Pick a wall-clock time in a source zone; the table shows that <strong>single absolute instant</strong> in every zone. Because metatime is anchored to UTC-0, the <strong>metatime column is identical in every row</strong> while local clocks differ — and near UTC midnight the <strong>Δday</strong> badge lights up where a zone's local date is ±1 off the metatime (UTC) day.</p>
+
+        <div class="row">
+          <label>datetime (in source zone)
+            <input id="tz-datetime" type="datetime-local" step="1" />
+          </label>
+          <label>source zone
+            <select id="tz-source"></select>
+          </label>
+          <label>display template
+            <input id="tz-display" type="text" value="dd.cc.tt.bb" />
+          </label>
+          <label>style
+            <select id="tz-style">
+              <option value="standard">standard</option>
+              <option value="units">units</option>
+              <option value="bulky">bulky</option>
+            </select>
+          </label>
+          <button id="tz-now">Now</button>
+        </div>
+
+        <div id="tz-err" class="err" hidden></div>
+        <table class="tz-table">
+          <thead>
+            <tr><th>Zone</th><th>Local wall clock</th><th>Metatime</th><th>Δday</th></tr>
+          </thead>
+          <tbody id="tz-rows"></tbody>
+        </table>
+        <div id="tz-meta" class="meta"></div>
       </section>
     </main>
 
@@ -300,6 +343,139 @@
       }
       tickUtc();
       setInterval(tickUtc, 1000);
+
+      // ---------- timezone converter ----------
+      // Curated zones, ordered west→east, picked so the ±1 day shift is visible.
+      const ZONES = [
+        { label: 'Honolulu (−10)', tz: 'Pacific/Honolulu' },
+        { label: 'Los Angeles', tz: 'America/Los_Angeles' },
+        { label: 'New York', tz: 'America/New_York' },
+        { label: 'São Paulo', tz: 'America/Sao_Paulo' },
+        { label: 'UTC', tz: 'UTC' },
+        { label: 'London', tz: 'Europe/London' },
+        { label: 'Berlin', tz: 'Europe/Berlin' },
+        { label: 'Johannesburg', tz: 'Africa/Johannesburg' },
+        { label: 'Dubai', tz: 'Asia/Dubai' },
+        { label: 'Kolkata (+5:30)', tz: 'Asia/Kolkata' },
+        { label: 'Shanghai', tz: 'Asia/Shanghai' },
+        { label: 'Tokyo', tz: 'Asia/Tokyo' },
+        { label: 'Sydney', tz: 'Australia/Sydney' },
+        { label: 'Auckland (+12/13)', tz: 'Pacific/Auckland' },
+      ];
+
+      const tzDatetime = $('tz-datetime');
+      const tzSource = $('tz-source');
+      const tzDisplay = $('tz-display');
+      const tzStyle = $('tz-style');
+      const tzErr = $('tz-err');
+      const tzRows = $('tz-rows');
+      const tzMeta = $('tz-meta');
+
+      // Zero-dependency Intl helpers (no tz library is bundled — a stated project value).
+
+      // The zone's local wall-clock fields for an absolute instant.
+      function localParts(tz, date) {
+        const dtf = new Intl.DateTimeFormat('en-CA', {
+          timeZone: tz, hourCycle: 'h23',
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+        });
+        const p = {};
+        for (const part of dtf.formatToParts(date)) p[part.type] = part.value;
+        return p;
+      }
+
+      // DST-aware offset (ms) of a zone at a given instant.
+      function offsetMs(tz, date) {
+        const p = localParts(tz, date);
+        const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+        return asUTC - Math.floor(date.getTime() / 1000) * 1000;
+      }
+
+      // Invert the offset: a wall clock read in `tz` → the absolute instant it names.
+      // One correction pass handles the offset changing across a DST boundary.
+      function wallClockToInstant(y, mo, d, h, mi, s, tz) {
+        const guess = Date.UTC(y, mo - 1, d, h, mi, s);
+        const off = offsetMs(tz, new Date(guess));
+        let instant = guess - off;
+        const off2 = offsetMs(tz, new Date(instant));
+        if (off2 !== off) instant = guess - off2;
+        return new Date(instant);
+      }
+
+      // How far the zone's local calendar date is from the metatime (UTC) day: −1, 0 or +1.
+      function dayDelta(tz, instant) {
+        const p = localParts(tz, instant);
+        const localMid = Date.UTC(+p.year, +p.month - 1, +p.day);
+        const utcMid = Date.UTC(instant.getUTCFullYear(), instant.getUTCMonth(), instant.getUTCDate());
+        return Math.round((localMid - utcMid) / 86400000);
+      }
+
+      function parseLocalInput(v) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(v);
+        if (!m) return null;
+        return { y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: +m[5], s: m[6] ? +m[6] : 0 };
+      }
+
+      function renderTz() {
+        const parsed = parseLocalInput(tzDatetime.value);
+        if (!parsed) {
+          showError(tzErr, { name: 'InputError', message: 'Enter a valid date and time.' });
+          tzRows.innerHTML = '';
+          tzMeta.textContent = '';
+          return;
+        }
+        const instant = wallClockToInstant(parsed.y, parsed.mo, parsed.d, parsed.h, parsed.mi, parsed.s, tzSource.value);
+        // now(date) — the new public API. Identical metatime for every row (UTC-anchored).
+        const mt = now(instant);
+        let mtStr;
+        try {
+          mtStr = mt.render({ display: tzDisplay.value, style: tzStyle.value });
+          clearError(tzErr);
+        } catch (e) {
+          showError(tzErr, e);
+          tzRows.innerHTML = '';
+          tzMeta.textContent = '';
+          return;
+        }
+        tzRows.innerHTML = ZONES.map(({ label, tz }) => {
+          const p = localParts(tz, instant);
+          const local = `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+          const delta = dayDelta(tz, instant);
+          const sign = delta > 0 ? `+${delta}` : `${delta}`;
+          const rowClass = delta !== 0 ? ' class="shift"' : '';
+          const deltaClass = delta !== 0 ? 'delta nonzero' : 'delta';
+          return `<tr${rowClass}><td>${label}</td><td class="mono">${local}</td>` +
+            `<td class="mono">${mtStr}</td><td><span class="${deltaClass}">${sign}</span></td></tr>`;
+        }).join('');
+        tzMeta.textContent =
+          `instant ${instant.toISOString()} · metatime day=${mt.days} clicks=${mt.clicks} ` +
+          `ticks=${mt.ticks} blicks=${mt.blicks} (identical in every row)`;
+      }
+
+      function fillNow() {
+        const d = new Date();
+        tzDatetime.value =
+          `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}` +
+          `T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+        tzSource.value = 'UTC';
+      }
+
+      ZONES.forEach(({ label, tz }) => {
+        const opt = document.createElement('option');
+        opt.value = tz;
+        opt.textContent = `${label} — ${tz}`;
+        tzSource.appendChild(opt);
+      });
+
+      tzDatetime.addEventListener('input', renderTz);
+      tzSource.addEventListener('change', renderTz);
+      tzDisplay.addEventListener('input', renderTz);
+      tzStyle.addEventListener('change', renderTz);
+      $('tz-now').addEventListener('click', () => { fillNow(); renderTz(); });
+
+      fillNow();
+      renderTz();
     </script>
   </body>
 </html>

@@ -14,6 +14,12 @@ library now implements the **[Metatime specification](SPEC.md) v1.0**.
 
 ### Added
 
+- **`now(date)` converts an arbitrary instant.** `now` now accepts an optional `Date`
+  (defaulting to the current moment) and throws a `TypeError` on an invalid one — so the
+  public API can convert any date, not just the present. The dev demo gains a timezone
+  converter that shows a single instant across curated zones: the metatime is identical in
+  every row (UTC-anchored) while local clocks differ, and a Δday badge reveals where a
+  zone's local date is ±1 off the metatime (UTC) day.
 - **Normative, versioned specification** — [`SPEC.md`](SPEC.md) v1.0, split out of the
   README: units, UTC-0 anchoring, date model, truncation rounding, notation grammar,
   and the full UTC↔Metatime conversion tables.
