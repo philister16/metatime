@@ -17,7 +17,7 @@ This document maps the current state of the project (the "unknown unknowns"), se
 ### Typing & toolchain (fixed in M2)
 
 - ~~`tsconfig.json` has **`strict` off** (only `noImplicitAny`).~~ Fixed: `strict: true` on TS 5.x, compiling clean. The one real hole it exposed — an optional `precision?: number` flowing into a required `number` param — is fixed properly (destructured default, no `!`/`as`). `skipLibCheck: true` and `"types": []` were added so third-party `.d.ts` conflicts don't block the build and the library resolves against DOM/ES globals only.
-- ~~Callbacks are typed as **`Function`** and `stop` takes **`any`**; `NodeJS.Timer` leaks a Node-only type.~~ Fixed: the `clock` callback is `(time: MetatimeInterface) => void`, `render` is `(formatting?: MetatimeFormatting) => string`, and `movement`/`stop` use `ReturnType<typeof setInterval>` — which, with `"types": []`, emits `number` in the `.d.ts` so no `NodeJS`/`/// <reference types="node" />` reaches consumers.
+- ~~Callbacks are typed as **`Function`** and `stop` takes **`any`**; `NodeJS.Timer` leaks a Node-only type.~~ Fixed: the `clock` callback is `(time: MetatimeInterface) => void`, `render` is `(formatting?: MetatimeFormatting) => string`, and `movement`/`stop` use `ReturnType<typeof setInterval>` — which, with `"types": []`, emits `number` in the `.d.ts` so no `NodeJS`/`/// <reference types="node" />` reaches consumers. (M4 later replaced this alias with an opaque `MovementHandle` object when `movement` moved to a self-rescheduling `setTimeout`.)
 - ~~**`MetatimeTime` and `MetatimeFormatting` are unreachable by consumers.**~~ Fixed: `main.ts` re-exports `MetatimeTime`, `MetatimeFormatting`, `MetatimeConfig`, and `MetatimeInterface`, and adds named `now`/`clock`/`stop` exports alongside the default.
 - ~~TypeScript 4.5 and the 2021 webpack stack are several major versions behind.~~ TypeScript is on 5.x and `@types/node` is unpinned (`^22`). ESLint 9 (flat config) + `typescript-eslint` + Prettier now run via `npm run lint`. (The webpack stack itself is replaced in M3.)
 
@@ -29,12 +29,12 @@ This document maps the current state of the project (the "unknown unknowns"), se
 - No `files` field, so `src/`, `webpack.config.js`, and `tsconfig.json` all ship in the tarball as bloat.
 - *Why it matters:* packaging bugs are invisible to you (your dev setup works) and hit only your users. This is the classic library-author blind spot.
 
-### API & runtime quality (M4)
+### API & runtime quality (fixed in M4)
 
-- **The clock drifts.** Plain `setInterval` accumulates lag and coalesces under load. Each tick re-reads `new Date()` so the *value* is right, but update timing wanders off the blick/tick boundaries. A self-adjusting `setTimeout` aligned to the next boundary is the standard fix.
-- **`clock()` doesn't fire immediately** — the first update arrives only after `precision` ms. Clocks should paint at once.
-- **Invalid `display` templates fail silently.** A typo like `'xx.tt'` just drops the segment. Libraries should throw on invalid input, not guess.
-- **`clock(cb, { precision: undefined })` becomes a 0ms busy-loop** — the spread overrides the default with `undefined` and `setInterval(cb, undefined)` runs flat-out.
+- ~~**The clock drifts.**~~ Fixed: `movement.ts` is now a self-adjusting `setTimeout` — each tick recomputes `delay = precision - (Date.now() % precision)`, so fires stay pinned to wall-clock boundaries and drift can't accumulate. Plain `setInterval` (which coalesced under load) is gone.
+- ~~**`clock()` doesn't fire immediately.**~~ Fixed: `movement` fires the callback synchronously on start, then schedules the next boundary.
+- ~~**Invalid `display` templates fail silently.**~~ Fixed: `render` throws — `TypeError` on a non-string/empty template, `SyntaxError` on an empty segment, an unknown letter (`'xx'`), or a mixed-letter segment (`'ct'`).
+- ~~**`clock(cb, { precision: undefined })` becomes a 0ms busy-loop.**~~ Fixed: the destructure default maps `undefined` → 1000ms, and `movement` throws a `RangeError` for any non-finite or `<= 0` precision.
 
 ### Spec (M5)
 
@@ -71,10 +71,11 @@ Vitest installed with `npm test` / `npm run test:watch`; table-driven tests pin 
 
 > **Prompt:** Execute Milestone 3 from docs/ROADMAP.md: replace the webpack library build with tsup emitting ESM, CJS, and an IIFE browser bundle plus .d.ts declarations into lib/. Add a proper `exports` map, `files`, `sideEffects: false`, and an `unpkg` field to package.json, plus `prepublishOnly` running build and tests. Keep a working dev demo (move src/index.html to a Vite-based dev script or keep webpack-dev-server for dev only). Add a GitHub Actions workflow that runs tests and build on push. Verify with `npm pack --dry-run` and by importing the built package from both a CJS `require` and an ESM `import` smoke script. Update CLAUDE.md's build-architecture section.
 
-### M4 — API & runtime quality
+### ✅ M4 — API & runtime quality *(done)*
 
 **Goal:** the clock behaves like a clock and bad input fails loudly.
 **Done when:** the clock fires immediately, stays aligned to boundaries over time, invalid display templates throw, and tests cover all of it (use vitest fake timers).
+**Shipped:** `movement.ts` rewritten as a self-adjusting `setTimeout` — fires immediately, then recomputes `delay = precision - (Date.now() % precision)` each tick so it stays boundary-aligned and never drifts; `precision` is validated (`RangeError` on non-finite/`<= 0`, so `undefined`/`0`/negatives can't busy-loop). The handle is now an opaque `MovementHandle` with `cancel()` (the old `IntervalHandle = ReturnType<typeof setInterval>` alias is gone, since a raw timer id goes stale on reschedule); `stop` calls `cancel()`. `render` throws on bad `display` templates (`TypeError`/`SyntaxError`). Fake-timer tests (37 total) prove immediate first tick, boundary alignment/drift correction, `stop` cancellation (including from inside the callback, with no stray timer), resilience to a throwing callback, the precision guard, and every validation error. Lint + build stay green.
 
 > **Prompt:** Execute Milestone 4 from docs/ROADMAP.md: rewrite src/movement.ts to use a self-adjusting setTimeout that fires immediately on start and re-aligns each tick to the next precision boundary so it can't drift; guard against `precision: undefined` or <= 0. Make `render` throw a descriptive error on unknown display segment letters or malformed templates. Add tests using vitest's fake timers to prove immediate first tick, drift correction, and the new validation errors. Run all tests to verify.
 

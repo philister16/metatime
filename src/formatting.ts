@@ -12,15 +12,9 @@ const defaultOptions = {
     style: 'standard'
 };
 
-/**
- * Splits the timestring into an array of segments
- * @param timestring A valid metatime timestring formatter as a string
- * @returns An array of strings representing the different time segments, i.e. clicks and ticks
- */
-function getTimestringSegments(timestring: string): string[] {
-    timestring = timestring.toLowerCase();
-    return timestring.split('.');
-}
+// Maps a display-template letter to the MetatimeTime field it renders.
+const UNIT_KEYS = { d: 'days', c: 'clicks', t: 'ticks', b: 'blicks' } as const;
+type UnitLetter = keyof typeof UNIT_KEYS;
 
 /**
  * Pads a number to a fixed number of digits, i.e. 001 or 01 or 1
@@ -46,40 +40,32 @@ function padTime(time: number, digits: number): string {
 export function render(time: MetatimeTime, formatting?: MetatimeFormatting): string {
     const finalFormatting = { ...defaultOptions, ...formatting }
     const { display, style } = finalFormatting;
-    const segments = getTimestringSegments(display);
-    let formattedSegments: string[] = [];
 
-    segments.forEach(segment => {
-        switch (segment[0]) {
-            case 'd':
-                formattedSegments = [
-                    ...formattedSegments,
-                    padTime(time.days, segment.length) +
-                    (style === 'units' ? 'dx' : '')
-                ]
-                break;
-            case 'c':
-                formattedSegments = [
-                    ...formattedSegments,
-                    padTime(time.clicks, segment.length) +
-                    (style === 'units' ? 'cx' : '')
-                ]
-                break;
-            case 't':
-                formattedSegments = [
-                    ...formattedSegments,
-                    padTime(time.ticks, segment.length) +
-                    (style === 'units' ? 'tx' : '')
-                ]
-                break;
-            case 'b':
-                formattedSegments = [
-                    ...formattedSegments,
-                    padTime(time.blicks, segment.length) +
-                    (style === 'units' ? 'bx' : '')
-                ]
-                break;
+    if (typeof display !== 'string' || display.length === 0) {
+        throw new TypeError(
+            `metatime: display template must be a non-empty string, received ${JSON.stringify(display)}`
+        );
+    }
+
+    const segments = display.toLowerCase().split('.');
+    const formattedSegments = segments.map(segment => {
+        if (segment.length === 0) {
+            throw new SyntaxError(
+                `metatime: malformed display template "${display}" — contains an empty segment`
+            );
         }
+        const letter = segment[0] as UnitLetter;
+        if (!(letter in UNIT_KEYS)) {
+            throw new SyntaxError(
+                `metatime: unknown display segment letter "${segment[0]}" in template "${display}" (expected one of d, c, t, b)`
+            );
+        }
+        if (![...segment].every(char => char === letter)) {
+            throw new SyntaxError(
+                `metatime: malformed display segment "${segment}" in template "${display}" — each segment must repeat a single unit letter (d, c, t, or b)`
+            );
+        }
+        return padTime(time[UNIT_KEYS[letter]], segment.length) + (style === 'units' ? `${letter}x` : '');
     });
 
     const joint = style === 'units' ? ' ' : style === 'bulky' ? '' : '.';

@@ -36,4 +36,22 @@ describe('render', () => {
     it('is case-insensitive on the display template', () => {
         expect(render(time, { display: 'CC.TT' })).toBe('20.95');
     });
+
+    it('throws on unknown display segment letters', () => {
+        expect(() => render(time, { display: 'xx.tt' })).toThrow(/unknown display segment letter/);
+        expect(() => render(time, { display: 'zz' })).toThrow(SyntaxError);
+        expect(() => render(time, { display: 'cc.qq' })).toThrow(/unknown display segment letter/);
+    });
+
+    it('throws on mixed-letter segments', () => {
+        expect(() => render(time, { display: 'ct' })).toThrow(/malformed display segment/);
+        expect(() => render(time, { display: 'cc.tx' })).toThrow(/malformed display segment/);
+    });
+
+    it('throws on empty segments and empty templates', () => {
+        expect(() => render(time, { display: 'cc..tt' })).toThrow(/empty segment/);
+        expect(() => render(time, { display: '.cc' })).toThrow(/empty segment/);
+        expect(() => render(time, { display: 'cc.' })).toThrow(/empty segment/);
+        expect(() => render(time, { display: '' })).toThrow(TypeError);
+    });
 });

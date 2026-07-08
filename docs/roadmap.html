@@ -210,8 +210,8 @@
     <div class="kpis">
       <div class="card kpi">
         <div class="label">Milestones</div>
-        <div class="value">3<small>&thinsp;/&thinsp;5 done</small></div>
-        <div class="meter" role="img" aria-label="3 of 5 milestones complete"><span style="width:60%"></span></div>
+        <div class="value">4<small>&thinsp;/&thinsp;5 done</small></div>
+        <div class="meter" role="img" aria-label="4 of 5 milestones complete"><span style="width:80%"></span></div>
       </div>
       <div class="card kpi">
         <div class="label">Audit findings</div>
@@ -220,12 +220,12 @@
       </div>
       <div class="card kpi">
         <div class="label">Fixed so far</div>
-        <div class="value">11<small>&thinsp;/&thinsp;21</small></div>
-        <div class="note">3 correctness (M1) + 4 typing (M2) + 4 packaging (M3)</div>
+        <div class="value">15<small>&thinsp;/&thinsp;21</small></div>
+        <div class="note">3 correctness (M1) + 4 typing (M2) + 4 packaging (M3) + 4 runtime (M4)</div>
       </div>
       <div class="card kpi">
         <div class="label">Tests passing</div>
-        <div class="value">19</div>
+        <div class="value">37</div>
         <div class="note">vitest · <span class="mono">npm test</span> (was 0)</div>
       </div>
     </div>
@@ -253,9 +253,9 @@
         <div class="mtitle">Packaging &amp; publish</div>
         <div class="mwhy">Ship the fixed types; make a clean checkout publishable.</div>
       </div>
-      <div class="card step">
-        <div class="dotline"><span class="dot">4</span><span class="rail"></span></div>
-        <div class="mid">M4</div>
+      <div class="card step done">
+        <div class="dotline"><span class="dot">✓</span><span class="rail"></span></div>
+        <div class="mid">M4 · Done</div>
         <div class="mtitle">API &amp; runtime quality</div>
         <div class="mwhy">Drift-free clock and loud failures, on top of a solid base.</div>
       </div>
@@ -274,7 +274,7 @@
 
     <div class="card chart">
       <div class="chart-title">Audit findings per layer</div>
-      <div class="chart-sub">21 findings total · green = fixed in M1–M3, blue = open</div>
+      <div class="chart-sub">21 findings total · green = fixed in M1–M4, blue = open</div>
 
       <div class="row" title="Correctness — 3 findings, all fixed in M1">
         <div class="name">Correctness <span class="m">· M1</span></div>
@@ -291,10 +291,10 @@
         <div class="track"><span class="bar fixed" style="width:66.7%"></span></div>
         <div class="count"><b>4</b> · all fixed ✓</div>
       </div>
-      <div class="row" title="API &amp; runtime — 4 open findings">
+      <div class="row" title="API &amp; runtime — 4 findings, all fixed in M4">
         <div class="name">API &amp; runtime <span class="m">· M4</span></div>
-        <div class="track"><span class="bar open" style="width:66.7%"></span></div>
-        <div class="count"><b>4</b> open</div>
+        <div class="track"><span class="bar fixed" style="width:66.7%"></span></div>
+        <div class="count"><b>4</b> · all fixed ✓</div>
       </div>
       <div class="row" title="Spec — 6 open findings">
         <div class="name">Spec <span class="m">· M5</span></div>
@@ -348,15 +348,15 @@
       </details>
 
       <details class="layer">
-        <summary>API &amp; runtime quality <span class="chip">M4</span><span class="chev">›</span></summary>
+        <summary>API &amp; runtime quality <span class="chip done">✓ fixed in M4</span><span class="chev">›</span></summary>
         <div class="layer-body">
           <ul>
-            <li><b>The clock drifts.</b> Plain <code>setInterval</code> accumulates lag; values stay right but update timing wanders off tick boundaries.</li>
-            <li><b><code>clock()</code> doesn't fire immediately</b> — the first update arrives only after <code>precision</code> ms.</li>
-            <li><b>Invalid <code>display</code> templates fail silently.</b> A typo like <code>'xx.tt'</code> just drops the segment.</li>
-            <li><b><code>{ precision: undefined }</code> becomes a 0&nbsp;ms busy-loop</b> — the spread overrides the default with <code>undefined</code>.</li>
+            <li><s><b>The clock drifts.</b> Plain <code>setInterval</code> accumulates lag; values stay right but update timing wanders off tick boundaries.</s> Fixed: self-adjusting <code>setTimeout</code> recomputes <code>delay = precision − (Date.now() % precision)</code> each tick, so fires stay pinned to boundaries.</li>
+            <li><s><b><code>clock()</code> doesn't fire immediately</b> — the first update arrives only after <code>precision</code> ms.</s> Fixed: the callback fires synchronously on start, then schedules.</li>
+            <li><s><b>Invalid <code>display</code> templates fail silently.</b> A typo like <code>'xx.tt'</code> just drops the segment.</s> Fixed: <code>render</code> throws <code>TypeError</code>/<code>SyntaxError</code> on empty, unknown-letter, or mixed-letter templates.</li>
+            <li><s><b><code>{ precision: undefined }</code> becomes a 0&nbsp;ms busy-loop</b> — the spread overrides the default with <code>undefined</code>.</s> Fixed: the destructure default maps <code>undefined</code> → 1000&nbsp;ms and <code>movement</code> throws a <code>RangeError</code> for any non-finite or <code>&lt;= 0</code> precision.</li>
           </ul>
-          <p class="why"><b>Why it matters:</b> a clock library is judged on exactly two things — being right and being on time. Bad input should fail loudly, not guess.</p>
+          <p class="why"><b>Why it mattered:</b> a clock library is judged on exactly two things — being right and being on time. Bad input should fail loudly, not guess.</p>
         </div>
       </details>
 
@@ -420,11 +420,12 @@
       </details>
     </div>
 
-    <div class="card milestone">
-      <div class="m-head"><span class="mnum">M4</span><h3>API &amp; runtime quality</h3></div>
+    <div class="card milestone done">
+      <div class="m-head"><span class="mnum">M4 · DONE ✓</span><h3>API &amp; runtime quality</h3></div>
       <div class="m-body">
         <div class="kv"><b>Goal:</b> the clock behaves like a clock and bad input fails loudly.</div>
         <div class="kv"><b>Done when:</b> the clock fires immediately, stays aligned to boundaries over time, invalid display templates throw, and tests cover all of it (vitest fake timers).</div>
+        <div class="kv"><b>Shipped:</b> <code>movement.ts</code> rewritten as a self-adjusting <code>setTimeout</code> — fires immediately, then recomputes <code>delay = precision − (Date.now() % precision)</code> each tick so it stays boundary-aligned and never drifts; <code>precision</code> is validated (<code>RangeError</code> on non-finite/<code>&lt;= 0</code>, so <code>undefined</code>/<code>0</code>/negatives can't busy-loop). The handle is now an opaque <code>MovementHandle</code> with <code>cancel()</code> (the old <code>IntervalHandle</code> alias is gone, since a raw timer id goes stale on reschedule). <code>render</code> throws on bad <code>display</code> templates. Fake-timer tests (37 total) prove immediate first tick, boundary alignment/drift correction, <code>stop</code> cancellation (including from inside the callback), resilience to a throwing callback, the precision guard, and every validation error. Lint + build stay green.</div>
       </div>
       <details class="prompt">
         <summary>▸ Copy-paste prompt for this milestone</summary>

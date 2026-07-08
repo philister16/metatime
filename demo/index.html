@@ -4,48 +4,302 @@
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Metatime</title>
+    <title>Metatime · dev test harness</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fbfbfa;
+        --card: #fff;
+        --border: #e2e2dd;
+        --text: #1a1a17;
+        --muted: #6b6b63;
+        --accent: #2f6f4f;
+        --err: #b3261e;
+        --ok: #2f6f4f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #16160f;
+          --card: #1e1e17;
+          --border: #34342a;
+          --text: #ececdf;
+          --muted: #9a9a8c;
+          --accent: #6bbf8f;
+          --err: #ff7a70;
+          --ok: #6bbf8f;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        margin: 0;
+        padding: 2rem 1rem 4rem;
+        line-height: 1.5;
+      }
+      main { max-width: 780px; margin: 0 auto; }
+      h1 { margin: 0 0 .25rem; font-size: 1.6rem; }
+      h2 { margin: 0 0 .75rem; font-size: 1.1rem; }
+      .lede { color: var(--muted); margin: 0 0 2rem; }
+      section {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 1.25rem 1.25rem 1.5rem;
+        margin-bottom: 1.25rem;
+      }
+      .tests { color: var(--muted); font-size: .82rem; margin: 0 0 1rem; }
+      .row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: 1rem; }
+      label { display: flex; flex-direction: column; gap: .25rem; font-size: .8rem; color: var(--muted); }
+      input, select {
+        font: inherit; font-size: .95rem;
+        padding: .4rem .55rem;
+        border: 1px solid var(--border); border-radius: 6px;
+        background: var(--bg); color: var(--text);
+      }
+      input[type="text"] { min-width: 12rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      input[type="number"] { width: 8rem; }
+      button {
+        font: inherit; font-size: .9rem;
+        padding: .45rem .8rem;
+        border: 1px solid var(--border); border-radius: 6px;
+        background: var(--bg); color: var(--text);
+        cursor: pointer;
+      }
+      button:hover { border-color: var(--accent); }
+      button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+      .presets { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
+      .presets span { font-size: .78rem; color: var(--muted); align-self: center; margin-right: .25rem; }
+      .presets button { padding: .25rem .55rem; font-size: .8rem; }
+      .out {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 1.5rem;
+        padding: .75rem 1rem;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        word-break: break-all;
+        min-height: 1.5em;
+      }
+      .meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; color: var(--muted); margin-top: .6rem; word-break: break-all; }
+      .err {
+        color: var(--err);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: .85rem;
+        margin-top: .6rem;
+      }
+      .err[hidden] { display: none; }
+      .pill { display: inline-block; font-size: .78rem; padding: .1rem .5rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+      .pill.running { color: #fff; background: var(--ok); border-color: var(--ok); }
+      .pill.error { color: #fff; background: var(--err); border-color: var(--err); }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); padding: 0 .25rem; border-radius: 4px; }
+    </style>
   </head>
 
   <body>
-    <h1>Metatime</h1>
-    <p>This is a simple and pure frontend to test out the metatime library during development.</p>
-    <h2>Metatime on first page load</h2>
-    <p id="now"></p>
-    <h2>Metatime clock</h2>
-    <p id="clock"></p>
-    <button id="stop">Stop clock</button>
-    <h2>Reference time in UTC</h2>
-    <p id="utc"></p>
+    <main>
+      <h1>Metatime — dev test harness</h1>
+      <p class="lede">A pure, dependency-free frontend for exercising every feature of the library during development. Served by <code>npm run dev</code> (Vite), importing <code>../src/main.ts</code> directly.</p>
+
+      <!-- ============ now() + render() playground ============ -->
+      <section>
+        <h2>now() &amp; render() playground</h2>
+        <p class="tests">Tests: <code>now()</code>, <code>render({ display, style })</code>, arbitrary <code>display</code> templates &amp; widths, all three styles, and the M4 validation errors (try an invalid template).</p>
+
+        <div class="row">
+          <label>display template
+            <input id="display" type="text" value="cc.tt" />
+          </label>
+          <label>style
+            <select id="style">
+              <option value="standard">standard</option>
+              <option value="units">units</option>
+              <option value="bulky">bulky</option>
+            </select>
+          </label>
+          <button id="refresh">Refresh now()</button>
+        </div>
+
+        <div class="presets">
+          <span>valid:</span>
+          <button data-display="cc.tt">cc.tt</button>
+          <button data-display="dd.cc.tt.bb">dd.cc.tt.bb</button>
+          <button data-display="d.cc.tt">d.cc.tt</button>
+          <button data-display="ccc.ttt">ccc.ttt</button>
+          <button data-display="bbbb">bbbb</button>
+          <span>should throw:</span>
+          <button data-display="xx.tt">xx.tt</button>
+          <button data-display="ct">ct</button>
+          <button data-display="cc..tt">cc..tt</button>
+        </div>
+
+        <div id="render-out" class="out"></div>
+        <div id="render-err" class="err" hidden></div>
+        <div id="render-fields" class="meta"></div>
+      </section>
+
+      <!-- ============ clock() ============ -->
+      <section>
+        <h2>clock() &amp; stop() <span id="clock-status" class="pill">stopped</span></h2>
+        <p class="tests">Tests: <code>clock(cb, { precision })</code> firing immediately &amp; staying boundary-aligned (watch the tick timestamps), live <code>render</code> options, <code>stop()</code>, and the M4 <code>RangeError</code> guard (try precision <code>0</code> or <code>-1</code>).</p>
+
+        <div class="row">
+          <label>precision (ms)
+            <input id="precision" type="number" value="1000" />
+          </label>
+          <label>display template
+            <input id="clock-display" type="text" value="dd.cc.tt.bb" />
+          </label>
+          <label>style
+            <select id="clock-style">
+              <option value="standard">standard</option>
+              <option value="units">units</option>
+              <option value="bulky">bulky</option>
+            </select>
+          </label>
+          <button id="start" class="primary">Start</button>
+          <button id="stop">Stop</button>
+        </div>
+
+        <div class="presets">
+          <span>precision presets:</span>
+          <button data-precision="1000">1000 (1s)</button>
+          <button data-precision="100">100 (fast)</button>
+          <button data-precision="8640">8640 (1 tick)</button>
+          <button data-precision="0">0 (throws)</button>
+          <button data-precision="-1">-1 (throws)</button>
+        </div>
+
+        <div id="clock-out" class="out"></div>
+        <div id="clock-err" class="err" hidden></div>
+        <div id="clock-meta" class="meta"></div>
+      </section>
+
+      <!-- ============ UTC reference ============ -->
+      <section>
+        <h2>UTC reference (for cross-checking conversions)</h2>
+        <p class="tests">Metatime is anchored to UTC-0 midnight; use this to sanity-check the values above against the README conversion table.</p>
+        <div id="utc" class="out"></div>
+        <div id="utc-meta" class="meta"></div>
+      </section>
+    </main>
 
     <script type="module">
-      import Metatime from '../src/main.ts';
+      // Import the default object AND the named exports so both surfaces get exercised.
+      // Metatime.now === now, Metatime.clock === clock, Metatime.stop === stop.
+      import Metatime, { now, clock, stop } from '../src/main.ts';
 
-      const nowEl = document.getElementById('now');
-      const now = Metatime.now();
-      nowEl.innerText = now.render();
+      const $ = (id) => document.getElementById(id);
+      const showError = (el, e) => {
+        el.textContent = `${e.name}: ${e.message}`;
+        el.hidden = false;
+      };
+      const clearError = (el) => { el.textContent = ''; el.hidden = true; };
 
-      const clockEl = document.getElementById('clock');
-      const options = { precision: 1000 };
-      const clock = Metatime.clock((time) => {
-        console.log(time);
-        clockEl.innerText = time.render({ display: 'dd.cc.tt.bb' });
-      }, options);
+      // ---------- now() + render() playground ----------
+      const displayInput = $('display');
+      const styleSelect = $('style');
+      const renderOut = $('render-out');
+      const renderErr = $('render-err');
+      const renderFields = $('render-fields');
 
-      const stopBtn = document.getElementById('stop');
-      stopBtn.addEventListener('click', () => {
-        Metatime.stop(clock);
+      let snapshot = now(); // a MetatimeInterface with days/clicks/ticks/blicks + render()
+
+      function renderPlayground() {
+        renderFields.textContent =
+          `now() → days=${snapshot.days} clicks=${snapshot.clicks} ticks=${snapshot.ticks} blicks=${snapshot.blicks}`;
+        try {
+          renderOut.textContent = snapshot.render({
+            display: displayInput.value,
+            style: styleSelect.value,
+          });
+          clearError(renderErr);
+        } catch (e) {
+          renderOut.textContent = '—';
+          showError(renderErr, e);
+        }
+      }
+
+      $('refresh').addEventListener('click', () => { snapshot = now(); renderPlayground(); });
+      displayInput.addEventListener('input', renderPlayground);
+      styleSelect.addEventListener('change', renderPlayground);
+      document.querySelectorAll('.presets button[data-display]').forEach((btn) => {
+        btn.addEventListener('click', () => { displayInput.value = btn.dataset.display; renderPlayground(); });
+      });
+      renderPlayground();
+
+      // ---------- clock() + stop() ----------
+      const precisionInput = $('precision');
+      const clockDisplay = $('clock-display');
+      const clockStyle = $('clock-style');
+      const clockOut = $('clock-out');
+      const clockErr = $('clock-err');
+      const clockMeta = $('clock-meta');
+      const clockStatus = $('clock-status');
+
+      let handle = null;
+      let ticks = 0;
+
+      function setStatus(state) {
+        clockStatus.textContent = state;
+        clockStatus.className = 'pill' + (state === 'running' ? ' running' : state === 'error' ? ' error' : '');
+      }
+
+      function stopClock() {
+        if (handle) { Metatime.stop(handle); handle = null; }
+        setStatus('stopped');
+      }
+
+      function startClock() {
+        stopClock();
+        ticks = 0;
+        clearError(clockErr);
+        try {
+          handle = clock((time) => {
+            ticks += 1;
+            // Read render options live so they can be tweaked mid-run.
+            try {
+              clockOut.textContent = time.render({ display: clockDisplay.value, style: clockStyle.value });
+              clearError(clockErr);
+            } catch (e) {
+              clockOut.textContent = '—';
+              showError(clockErr, e);
+            }
+            clockMeta.textContent =
+              `tick #${ticks} · fired ${new Date().toISOString()} · ` +
+              `raw ${time.days}.${time.clicks}.${time.ticks}.${time.blicks}`;
+          }, { precision: Number(precisionInput.value) });
+          setStatus('running');
+        } catch (e) {
+          // e.g. RangeError for precision <= 0 or non-finite.
+          showError(clockErr, e);
+          setStatus('error');
+        }
+      }
+
+      $('start').addEventListener('click', startClock);
+      $('stop').addEventListener('click', stopClock);
+      document.querySelectorAll('.presets button[data-precision]').forEach((btn) => {
+        btn.addEventListener('click', () => { precisionInput.value = btn.dataset.precision; startClock(); });
       });
 
-      const utcEl = document.getElementById('utc');
-      const handler = () => {
+      // ---------- UTC reference ----------
+      const utcEl = $('utc');
+      const utcMeta = $('utc-meta');
+      const pad = (n) => String(n).padStart(2, '0');
+      function tickUtc() {
         const date = new Date();
         const h = date.getUTCHours();
         const m = date.getUTCMinutes();
         const s = date.getUTCSeconds();
-        utcEl.innerText = h + ':' + m + ':' + s;
-      };
-      setInterval(handler, 1000);
+        const ms = date.getUTCMilliseconds();
+        utcEl.textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+        const msSinceMidnight = h * 3600000 + m * 60000 + s * 1000 + ms;
+        utcMeta.textContent = `${msSinceMidnight.toLocaleString()} ms since UTC midnight`;
+      }
+      tickUtc();
+      setInterval(tickUtc, 1000);
     </script>
   </body>
 </html>
