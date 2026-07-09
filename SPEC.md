@@ -1,6 +1,6 @@
 # The Metatime Specification
 
-**Version:** 1.0
+**Version:** 1.1
 **Status:** Stable
 **Anchor:** UTC-0 midnight (timezone-free)
 
@@ -134,6 +134,8 @@ An ISO date sorts lexically and is unambiguous across months and years; the Meta
 For short intraday notation it is often useful to prefix the **UTC day-of-month** (1–31), e.g. `08.20.95`. This field exists because Metatime's single UTC-0 day boundary (§4) falls mid-day for many observers, so a bare `20.95` can be ambiguous about which local calendar day it belongs to; the day-of-month gives a lightweight hint.
 
 This field is a **display convenience only**. It is NOT a durable timestamp: it is ambiguous beyond the current month, it resets on the 1st, and it MUST NOT be relied upon for ordering, storage, or duration arithmetic. For any of those, use the full ISO-date form of §5.
+
+When rendered *for a specific observer*, this short day-of-month form MAY carry the day-shift annotation of §9 (which resolves exactly the "which local calendar day" ambiguity noted above). The full ISO form of §5 MUST NOT be localized or annotated.
 
 ---
 
@@ -296,15 +298,150 @@ Time itself stays absolute (50 clicks is 50 clicks everywhere); only the cycles 
 
 ---
 
-## 9. Conformance *(normative)*
+## 9. Presentation to an observer *(normative)*
 
-An implementation conforms to **Metatime 1.0** if it:
+Metatime's intraday reading (clicks, ticks, blicks) is universal: two observers anywhere read the same value at the same instant (§4). An observer's local Gregorian calendar **date**, however, can differ from the metatime (UTC) day by one day, because the single day boundary — UTC-0 midnight — falls in the middle of most people's local day (§1.3, §5.1). This section defines how an implementation presents metatime to a human observer, on one anchor rule — **unmarked readings are universal** — and two constructs: the **day-shift annotation** and the **flipclick**. Canonical and durable forms (§3, §5) are unchanged by this section.
+
+### 9.1 Terminology
+
+- **Metatime day** — the UTC Gregorian calendar date of an instant; the date part of the canonical timestamp (§5). Identical for all observers.
+- **Observer** — a human (or the device rendering for them) situated in a locality.
+- **Locality** — a place with a UTC offset (a timezone in the conventional sense; metatime itself remains timezone-free — the locality matters only at render time).
+- **Day shift (Δ)** — for an observer at an instant: Δ = (observer's local Gregorian date) − (metatime day), in calendar days. Δ is always **−1, 0, or +1** (UTC offsets span −12…+14, i.e. less than ±24 h).
+- **Day-shift annotation** — the rendered form of a non-zero Δ: `(+1)` or `(-1)`, appended to the day field (§9.3).
+- **Localized rendering** — a display produced *for a specific observer*, carrying the annotation when Δ ≠ 0. Contrast **canonical form**, which is observer-independent and never annotated.
+- **Flipclick** — the reading, truncated per §6, of the instant of a locality's local midnight (§9.4). Written directionally: `>62.50` or `<16.66`.
+
+### 9.2 Design principles
+
+1. **Unmarked = universal.** A day field without an annotation is always the metatime (UTC) day. All intraday fields (clicks, ticks, blicks) are universal in every context and MUST NOT be localized.
+2. **The base number never changes.** A localized rendering displays the *metatime* day, never the observer's local day-of-month. Localization only appends.
+3. **Localization is a rendering concern.** The annotation exists only at display time, computed by the rendering device from its own locality. It MUST NOT appear in stored, transmitted, or canonical timestamps.
+4. **The full ISO form is always canonical UTC.** The durable timestamp of §5 (`YYYY-MM-DD cc.tt[.bb]`) MUST NOT be localized or annotated. Only the short day-of-month display form (§5.1) participates in localization.
+5. **Humans read readings; machines compare instants.** Display-facing constructs (annotation, flipclick) are defined in metatime readings; the computations behind them are defined on exact instants (§9.4.4).
+
+### 9.3 The day-shift annotation
+
+A rendering MAY be localized for an observer. A localized rendering that includes a day field:
+
+- MUST append the annotation `(+1)` or `(-1)` to the day field when Δ ≠ 0;
+- MUST omit the annotation when Δ = 0;
+- MUST display the metatime day as the day number (never the local day-of-month).
+
+A rendering that is not localized (canonical) MUST NOT carry an annotation. Consequently an unannotated string is either canonical or localized-with-Δ=0 — indistinguishable because they are identical.
+
+The annotation denotes a shift of **one calendar day**, not integer addition on the day-of-month field. Evaluating *day + Δ* as arithmetic yields the observer's local day-of-month whenever both dates fall in the same month — every day except at month boundaries, where calendar-day semantics govern: `31(+1).97.91` in a 31-day month → the local date is the **1st of the following month** (there is no 32nd); `01(-1).08.33` → the **last day of the preceding month**.
+
+**Notation.** Standard style — the annotation follows the day field, before the separator:
+
+```
+09.65.00        canonical, or localized where Δ = 0
+09(+1).65.00    the metatime 9th; the observer's local calendar says the 10th
+09(-1).08.33    the metatime 9th; the observer's local calendar says the 8th
+```
+
+Units style — annotation follows the day descriptor: `9dx(+1) 65cx 00tx`. Bulky style — annotation in place, its brackets incidentally acting as a separator: `09(+1)6500`.
+
+```abnf
+annotated-day   = day [annotation]
+day             = 1*2DIGIT
+annotation      = "(" sign "1" ")"
+sign            = "+" / "-"
+
+localized-short = annotated-day "." clicks "." ticks ["." blicks]
+```
+
+The delta digit is fixed at `1` because Δ ∈ {−1, 0, +1} and Δ = 0 is expressed by omission.
+
+### 9.4 The flipclick
+
+#### 9.4.1 Definition
+
+The **flipclick** of a locality is the reading, truncated per §6, of the instant of that locality's local midnight:
+
+```
+flip_ms   = ((24 − offsetHours) mod 24) × 3,600,000
+flipclick = the §6 truncated reading of flip_ms
+```
+
+Like any reading it is quotable at any field precision: Berlin in summer (UTC+2) has flipclick 91 at click precision, 91.66 at tick precision, 91.66.66 at blick precision.
+
+#### 9.4.2 Directional notation
+
+A bare flipclick value is ambiguous: Kiritimati (UTC+14) and Honolulu (UTC−10) both read 41.66, as do UTC+12 and UTC−12 at 50.00. The flipclick is therefore written **directionally**:
+
+```
+>62.50    Tokyo: readings from the flipclick to end of day carry (+1)
+<16.66    New York (summer): readings before the flipclick carry (-1)
+```
+
+The angle glyph is a mnemonic, not a strict inequality operator; its semantics are defined on instants:
+
+- `>F` — Δ = +1 on the interval **[flip instant, end of metatime day)**. Localities east of UTC.
+- `<F` — Δ = −1 on the interval **[start of metatime day, flip instant)**. Localities west of UTC.
+
+The delta MAY be appended redundantly — `>62.50 (+1)` — and this long form is RECOMMENDED where the audience cannot be assumed to know the convention (announcements, signage); the compact form is canonical for tables and clock displays. UTC±0 localities never annotate and have no directional flipclick.
+
+```abnf
+flipclick-notation = dir clicks "." ticks ["." blicks] [SP "(" sign "1" ")"]
+dir                = ">" / "<"
+```
+
+#### 9.4.3 The reading rule
+
+The annotation toggles exactly at the observer's flipclick:
+
+- A locality **east** of UTC (positive offset) carries `(+1)` from its flipclick until the end of the metatime day, and no annotation before it.
+- A locality **west** of UTC (negative offset) carries `(-1)` from the start of the metatime day until its flipclick, and no annotation after it.
+- A locality at UTC±0 is never annotated (its flipclick is 00.00.00, the rollover itself).
+
+Reference flipclicks (tick precision, truncated):
+
+| Locality | Offset | Flipclick | Exact? |
+| --- | --- | --- | --- |
+| UTC | 0 | — | yes |
+| London (summer) | +1 | >95.83 | no |
+| Berlin (summer) | +2 | >91.66 | no |
+| Kolkata | +5:30 | >77.08 | no |
+| Shanghai | +8 | >66.66 | no |
+| Tokyo | +9 | >62.50 | yes |
+| Auckland (winter) | +12 | >50.00 | yes |
+| Kiritimati | +14 | >41.66 | no |
+| New York (summer) | −4 | <16.66 | no |
+| New York (winter) | −5 | <20.83 | no |
+| Los Angeles (summer) | −7 | <29.16 | no |
+| Honolulu | −10 | <41.66 | no |
+| Baker Island | −12 | <50.00 | yes |
+
+The direction glyph resolves the value collisions: Auckland `>50.00` vs Baker Island `<50.00`, Kiritimati `>41.66` vs Honolulu `<41.66`.
+
+#### 9.4.4 Computation requirement
+
+Because the flip instant is generally not blick-aligned (§9.5), implementations MUST determine Δ by comparing **instants**, not truncated readings:
+
+- either compare the observer's local Gregorian date with the UTC Gregorian date of the same instant, or
+- equivalently, compare milliseconds-since-UTC-midnight against `flip_ms`.
+
+Implementations MUST NOT decide the annotation by comparing a truncated reading against a truncated flipclick: the flip can occur mid-blick, so the reading equal to the flipclick spans instants on both sides of it (for Berlin in summer, blick 91.66.66 spans 79,199,942.4–79,200,028.8 ms while the flip is at exactly 79,200,000 ms). The flipclick is for humans; the millisecond comparison is for machines.
+
+### 9.5 Precision: the thirds limitation
+
+One hour is 10,000 ⁄ 24 = 416.6̅ ticks — a repeating decimal, because 24 carries a factor of 3 that base 10 cannot express. Consequently a locality's local midnight is representable exactly in metatime **iff its UTC offset is a whole multiple of 3 hours** (…, −6, −3, 0, +3, +6, +9, +12, …). All other localities — including UTC+1, UTC−5, and every half-hour zone — have flip instants that are not blick-aligned; their flipclicks are truncated readings of an instant that falls mid-blick. This is harmless at human precision (a tick-precision flipclick is accurate to within 8.64 s) but it is why §9.4.4 forbids reading-vs-reading comparison in implementations.
+
+---
+
+## 10. Conformance *(normative)*
+
+An implementation conforms to **Metatime 1.1** if it:
 
 1. Uses the unit hierarchy and exact durations of §2.
 2. Anchors intraday time to UTC-0 midnight (§4).
 3. Produces readings by uniform truncation per §6, keeping every field in 0–99.
 4. Where it emits or parses notation, follows §3 (full-stop separator, largest-to-smallest order, optional descriptors).
 5. Where it emits durable timestamps, uses the date model of §5 (UTC ISO date + intraday reading), and does not treat the day-of-month convenience field as a durable date.
+6. Where it renders localized displays, follows §9: the displayed day is the metatime day; the `(+1)`/`(-1)` annotation is present exactly when the observer's local Gregorian date differs from the metatime day, computed by instant comparison (§9.4.4); and the full ISO form is never localized.
+
+An implementation MAY conform to §§1–5 alone (it renders no localized displays); conformance to §9 is required only of implementations that do.
 
 ---
 

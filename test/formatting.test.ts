@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { render } from '../src/formatting';
 import { MetatimeTime } from '../src/time';
 
-const time: MetatimeTime = { days: 8, clicks: 20, ticks: 95, blicks: 99 };
-const smallTime: MetatimeTime = { days: 8, clicks: 5, ticks: 7, blicks: 3 };
+const time: MetatimeTime = { days: 8, clicks: 20, ticks: 95, blicks: 99, dayDelta: 0 };
+const smallTime: MetatimeTime = { days: 8, clicks: 5, ticks: 7, blicks: 3, dayDelta: 0 };
 
 describe('render', () => {
     it('defaults to cc.tt in standard style', () => {
@@ -53,5 +53,54 @@ describe('render', () => {
         expect(() => render(time, { display: '.cc' })).toThrow(/empty segment/);
         expect(() => render(time, { display: 'cc.' })).toThrow(/empty segment/);
         expect(() => render(time, { display: '' })).toThrow(TypeError);
+    });
+});
+
+describe('render — localized day-shift annotation (SPEC §9 / RFC-0001)', () => {
+    // Meeting reading from RFC §7.1: metatime day 9, 65 clicks.
+    const shifted: MetatimeTime = { days: 9, clicks: 65, ticks: 0, blicks: 0, dayDelta: 1 };
+    const behind: MetatimeTime = { days: 9, clicks: 8, ticks: 33, blicks: 0, dayDelta: -1 };
+    const aligned: MetatimeTime = { days: 9, clicks: 65, ticks: 0, blicks: 0, dayDelta: 0 };
+
+    it('appends (+1) to the day field for a positive shift', () => {
+        expect(render(shifted, { display: 'dd.cc.tt', localize: true })).toBe('09(+1).65.00');
+    });
+
+    it('appends (-1) to the day field for a negative shift', () => {
+        expect(render(behind, { display: 'dd.cc.tt', localize: true })).toBe('09(-1).08.33');
+    });
+
+    it('omits the annotation when dayDelta is 0 (indistinguishable from canonical)', () => {
+        expect(render(aligned, { display: 'dd.cc.tt', localize: true })).toBe('09.65.00');
+        expect(render(aligned, { display: 'dd.cc.tt' })).toBe('09.65.00');
+    });
+
+    it('omits the annotation when localize is not set even if shifted', () => {
+        expect(render(shifted, { display: 'dd.cc.tt' })).toBe('09.65.00');
+    });
+
+    it('omits the annotation when the template has no day field', () => {
+        expect(render(shifted, { display: 'cc.tt', localize: true })).toBe('65.00');
+    });
+
+    it('places the annotation after the descriptor in units style', () => {
+        expect(render(shifted, { display: 'd.cc.tt', style: 'units', localize: true }))
+            .toBe('9dx(+1) 65cx 00tx');
+    });
+
+    it('places the annotation in the concatenated position in bulky style', () => {
+        expect(render(shifted, { display: 'dd.cc.tt', style: 'bulky', localize: true }))
+            .toBe('09(+1)6500');
+    });
+
+    it('marks a month-boundary reading — the (+1) is a fixed one-day shift, not a "32nd"', () => {
+        const eom: MetatimeTime = { days: 31, clicks: 97, ticks: 91, blicks: 0, dayDelta: 1 };
+        expect(render(eom, { display: 'dd.cc.tt', localize: true })).toBe('31(+1).97.91');
+    });
+
+    it('renders defensively when handed a bare object without dayDelta', () => {
+        // @ts-expect-error — exercising the `?? 0` guard with a partial object
+        expect(render({ days: 9, clicks: 65, ticks: 0, blicks: 0 }, { display: 'dd.cc.tt', localize: true }))
+            .toBe('09.65.00');
     });
 });

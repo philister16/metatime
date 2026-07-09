@@ -28,6 +28,12 @@ describe('getMetatime', () => {
         expect(getMetatime(utc(12, 0, 0)).days).toBe(8);
     });
 
+    it('always reports a dayDelta in {-1, 0, +1} (SPEC §9 / RFC-0001)', () => {
+        for (let h = 0; h < 24; h++) {
+            expect([-1, 0, 1]).toContain(getMetatime(utc(h, 0, 0)).dayDelta);
+        }
+    });
+
     it('handles sub-click offsets (1 tick = 8.64s, 1 blick = 86.4ms)', () => {
         // 8,640 ms = exactly 1 tick
         expect(getMetatime(utc(0, 0, 8, 640))).toMatchObject({ clicks: 0, ticks: 1, blicks: 0 });

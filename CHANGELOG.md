@@ -14,6 +14,15 @@ library now implements the **[Metatime specification](SPEC.md) v1.0**.
 
 ### Added
 
+- **Observer presentation (SPEC v1.1 / RFC-0001).** The reading now carries a
+  `dayDelta` (−1, 0, or +1 — the host observer's local Gregorian date minus the metatime
+  UTC day), and `render({ localize: true })` appends the `(+1)`/`(-1)` day-shift annotation
+  to the day field when the reading is shifted (`09(+1).65.00`), leaving canonical strings
+  untouched. A new `flipclick(offsetMinutes?)` helper returns a locality's directional
+  flipclick (`>62.50`, `<16.66`), with a `verbose` long form for announcements. `SPEC.md`
+  gains a normative §9 *Presentation to an observer* and conformance clause 6; RFC-0001 is
+  Accepted. The dev demo's timezone converter gains a per-zone flipclick column and a
+  `localize` toggle.
 - **`now(date)` converts an arbitrary instant.** `now` now accepts an optional `Date`
   (defaulting to the current moment) and throws a `TypeError` on an invalid one — so the
   public API can convert any date, not just the present. The dev demo gains a timezone

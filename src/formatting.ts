@@ -3,7 +3,12 @@ import { MetatimeTime } from "./time";
 // Describes the styling options
 export interface MetatimeFormatting {
     display?: string,
-    style?: 'standard' | 'units' | 'bulky'
+    style?: 'standard' | 'units' | 'bulky',
+    // When true, append the observer-presentation day-shift annotation
+    // (`(+1)`/`(-1)`) to the day field when the reading's `dayDelta` is
+    // non-zero (SPEC §9 / RFC-0001 §4). Templates without a day field, and
+    // readings with `dayDelta === 0`, are unaffected.
+    localize?: boolean
 }
 
 // Default styling
@@ -39,13 +44,18 @@ function padTime(time: number, digits: number): string {
  */
 export function render(time: MetatimeTime, formatting?: MetatimeFormatting): string {
     const finalFormatting = { ...defaultOptions, ...formatting }
-    const { display, style } = finalFormatting;
+    const { display, style, localize } = finalFormatting;
 
     if (typeof display !== 'string' || display.length === 0) {
         throw new TypeError(
             `metatime: display template must be a non-empty string, received ${JSON.stringify(display)}`
         );
     }
+
+    // The day-shift annotation (SPEC §9 / RFC-0001): appended to the day field
+    // only when localizing and the reading is shifted from the metatime day.
+    const dayDelta = time.dayDelta ?? 0;
+    const annotation = localize && dayDelta !== 0 ? (dayDelta > 0 ? '(+1)' : '(-1)') : '';
 
     const segments = display.toLowerCase().split('.');
     const formattedSegments = segments.map(segment => {
@@ -65,7 +75,9 @@ export function render(time: MetatimeTime, formatting?: MetatimeFormatting): str
                 `metatime: malformed display segment "${segment}" in template "${display}" — each segment must repeat a single unit letter (d, c, t, or b)`
             );
         }
-        return padTime(time[UNIT_KEYS[letter]], segment.length) + (style === 'units' ? `${letter}x` : '');
+        return padTime(time[UNIT_KEYS[letter]], segment.length)
+            + (style === 'units' ? `${letter}x` : '')
+            + (letter === 'd' ? annotation : '');
     });
 
     const joint = style === 'units' ? ' ' : style === 'bulky' ? '' : '.';

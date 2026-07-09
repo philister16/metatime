@@ -225,7 +225,7 @@
       </div>
       <div class="card kpi">
         <div class="label">Tests passing</div>
-        <div class="value">37</div>
+        <div class="value">74</div>
         <div class="note">vitest · <span class="mono">npm test</span> (was 0)</div>
       </div>
     </div>
@@ -449,6 +449,14 @@
           <pre>Execute Milestone 5 from docs/ROADMAP.md: split the current readme.md into a normative SPEC.md (units, notation grammar, rounding rule = truncation, epoch/date model, spec version 1.0) and a library-focused readme.md that states which spec version it implements. In the spec, decide and document the date model (current code exposes day-of-month, which is ambiguous — propose options first and ask me before committing). Fix all doc/code mismatches: named imports now exist (after M2), correct the render example output, fix `day` vs `days`, remove `now()` options. Add a standalone LICENSE file and a CHANGELOG.md. Verify every code example in the docs by actually running it against the built library.</pre>
         </div>
       </details>
+    </div>
+
+    <div class="card milestone done">
+      <div class="m-head"><span class="mnum">BEYOND · RFC-0001 ✦</span><h3>Observer presentation</h3></div>
+      <div class="m-body">
+        <div class="kv"><b>Net-new feature, not an audit finding</b> — the 21 findings above stay fully closed. RFC-0001 accepted and merged into <b>SPEC.md v1.1</b> (new §9 <em>Presentation to an observer</em> + conformance clause 6).</div>
+        <div class="kv"><b>Shipped:</b> metatime's reading is universal, but an observer's local <em>date</em> can be ±1 day off the metatime (UTC) day — so the reading now carries a <code>dayDelta</code> (−1/0/+1), <code>render({ localize: true })</code> appends the <code>(+1)</code>/<code>(-1)</code> day-shift annotation (<code>09(+1).65.00</code>), and <code>flipclick(offsetMinutes?)</code> returns a locality's directional flip reading (<code>&gt;62.50</code>/<code>&lt;16.66</code>). Zero new dependencies; canonical/durable forms unchanged (backward-compatible → spec minor). The dev demo's timezone converter gained a per-zone flipclick column and a <code>localize</code> toggle. 74 tests + lint + build green.</div>
+      </div>
     </div>
   </section>
 

@@ -195,7 +195,7 @@
       <!-- ============ timezone converter ============ -->
       <section>
         <h2>timezone converter (one instant across zones)</h2>
-        <p class="tests">Tests: <code>now(date)</code> converting an arbitrary <code>Date</code>. Pick a wall-clock time in a source zone; the table shows that <strong>single absolute instant</strong> in every zone. Because metatime is anchored to UTC-0, the <strong>metatime column is identical in every row</strong> while local clocks differ — and near UTC midnight the <strong>Δday</strong> badge lights up where a zone's local date is ±1 off the metatime (UTC) day.</p>
+        <p class="tests">Tests: <code>now(date)</code>, <code>flipclick(offsetMinutes)</code>, and <code>render({ localize })</code> (SPEC §9 / RFC-0001). Pick a wall-clock time in a source zone; the table shows that <strong>single absolute instant</strong> in every zone. Because metatime is anchored to UTC-0, the <strong>metatime base number is identical in every row</strong> while local clocks differ — with <code>localize</code> on, the <strong><code>(+1)</code>/<code>(-1)</code> annotation</strong> lights up (per that zone's <strong>flipclick</strong>) exactly where its local date is ±1 off the metatime (UTC) day. The <strong>Flipclick</strong> column is each zone's directional flip reading.</p>
 
         <div class="row">
           <label>datetime (in source zone)
@@ -214,13 +214,16 @@
               <option value="bulky">bulky</option>
             </select>
           </label>
+          <label style="flex-direction: row; align-items: center; gap: .4rem;">
+            <input id="tz-localize" type="checkbox" checked />localize
+          </label>
           <button id="tz-now">Now</button>
         </div>
 
         <div id="tz-err" class="err" hidden></div>
         <table class="tz-table">
           <thead>
-            <tr><th>Zone</th><th>Local wall clock</th><th>Metatime</th><th>Δday</th></tr>
+            <tr><th>Zone</th><th>Local wall clock</th><th>Metatime</th><th>Δday</th><th>Flipclick</th></tr>
           </thead>
           <tbody id="tz-rows"></tbody>
         </table>
@@ -231,7 +234,10 @@
     <script type="module">
       // Import the default object AND the named exports so both surfaces get exercised.
       // Metatime.now === now, Metatime.clock === clock, Metatime.stop === stop.
-      import Metatime, { now, clock, stop } from '../src/main.ts';
+      import Metatime, { now, clock, stop, flipclick } from '../src/main.ts';
+      // The standalone render lets the timezone converter annotate each row with a
+      // per-zone dayDelta (the bound now().render only knows the host's delta).
+      import { render } from '../src/formatting.ts';
 
       const $ = (id) => document.getElementById(id);
       const showError = (el, e) => {
@@ -367,6 +373,7 @@
       const tzSource = $('tz-source');
       const tzDisplay = $('tz-display');
       const tzStyle = $('tz-style');
+      const tzLocalize = $('tz-localize');
       const tzErr = $('tz-err');
       const tzRows = $('tz-rows');
       const tzMeta = $('tz-meta');
@@ -428,9 +435,10 @@
         const instant = wallClockToInstant(parsed.y, parsed.mo, parsed.d, parsed.h, parsed.mi, parsed.s, tzSource.value);
         // now(date) — the new public API. Identical metatime for every row (UTC-anchored).
         const mt = now(instant);
-        let mtStr;
+        const localize = tzLocalize.checked;
         try {
-          mtStr = mt.render({ display: tzDisplay.value, style: tzStyle.value });
+          // Render once up-front purely to surface any template error before the loop.
+          render({ ...mt, dayDelta: 0 }, { display: tzDisplay.value, style: tzStyle.value });
           clearError(tzErr);
         } catch (e) {
           showError(tzErr, e);
@@ -445,12 +453,23 @@
           const sign = delta > 0 ? `+${delta}` : `${delta}`;
           const rowClass = delta !== 0 ? ' class="shift"' : '';
           const deltaClass = delta !== 0 ? 'delta nonzero' : 'delta';
+          // Per-zone annotation: feed this zone's delta into the standalone render.
+          const mtStr = render(
+            { days: mt.days, clicks: mt.clicks, ticks: mt.ticks, blicks: mt.blicks, dayDelta: delta },
+            { display: tzDisplay.value, style: tzStyle.value, localize },
+          );
+          // Per-zone flipclick from the zone's east-positive offset in minutes.
+          // UTC±0 has no directional flipclick (its flip is the rollover itself).
+          const offMin = Math.round(offsetMs(tz, instant) / 60000);
+          const f = flipclick(offMin);
+          const flip = f.direction ? f.render() : '—';
           return `<tr${rowClass}><td>${label}</td><td class="mono">${local}</td>` +
-            `<td class="mono">${mtStr}</td><td><span class="${deltaClass}">${sign}</span></td></tr>`;
+            `<td class="mono">${mtStr}</td><td><span class="${deltaClass}">${sign}</span></td>` +
+            `<td class="mono">${flip}</td></tr>`;
         }).join('');
         tzMeta.textContent =
           `instant ${instant.toISOString()} · metatime day=${mt.days} clicks=${mt.clicks} ` +
-          `ticks=${mt.ticks} blicks=${mt.blicks} (identical in every row)`;
+          `ticks=${mt.ticks} blicks=${mt.blicks} (base number identical in every row; annotation is per-zone)`;
       }
 
       function fillNow() {
@@ -472,6 +491,7 @@
       tzSource.addEventListener('change', renderTz);
       tzDisplay.addEventListener('input', renderTz);
       tzStyle.addEventListener('change', renderTz);
+      tzLocalize.addEventListener('change', renderTz);
       $('tz-now').addEventListener('click', () => { fillNow(); renderTz(); });
 
       fillNow();

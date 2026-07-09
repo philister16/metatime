@@ -87,6 +87,10 @@ Vitest installed with `npm test` / `npm run test:watch`; table-driven tests pin 
 
 > **Prompt:** Execute Milestone 5 from docs/ROADMAP.md: split the current readme.md into a normative SPEC.md (units, notation grammar, rounding rule = truncation, epoch/date model, spec version 1.0) and a library-focused readme.md that states which spec version it implements. In the spec, decide and document the date model (current code exposes day-of-month, which is ambiguous — propose options first and ask me before committing). Fix all doc/code mismatches: named imports now exist (after M2), correct the render example output, fix `day` vs `days`, remove `now()` options. Add a standalone LICENSE file and a CHANGELOG.md. Verify every code example in the docs by actually running it against the built library.
 
+### ⬦ Beyond the roadmap — RFC-0001, observer presentation *(landed)*
+
+Net-new **feature** work, not an audit finding — the M1–M5 audit (21 findings) stays fully closed. RFC-0001 was accepted and merged into **SPEC.md v1.1** (new §9 *Presentation to an observer* + conformance clause 6): metatime's reading is universal, but an observer's local calendar *date* can be ±1 day off the metatime (UTC) day, so the reading now carries a `dayDelta` (−1/0/+1), `render({ localize: true })` appends the `(+1)`/`(-1)` day-shift annotation, and `flipclick(offsetMinutes?)` returns a locality's directional flip reading (`>62.50`/`<16.66`). Zero new dependencies; canonical/durable forms unchanged (backward-compatible, hence a spec minor). The dev demo's timezone converter gained a per-zone flipclick column and a `localize` toggle. A high-effort `/code-review` pass followed; two findings were fixed and four deferred with rationale in [`docs/KNOWN-ISSUES.md`](KNOWN-ISSUES.md).
+
 ---
 
 ## 3. How to prompt Claude effectively on this project

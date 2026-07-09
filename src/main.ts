@@ -1,6 +1,7 @@
 import { getMetatime, MetatimeTime } from "./time";
 import { MetatimeFormatting, render } from "./formatting";
 import { movement, stop, MovementHandle } from "./movement";
+import { flipclick, FlipDirection, FlipclickFormatting, FlipclickReading } from "./presentation";
 
 // Describes the time object the user can interact with
 export interface MetatimeInterface {
@@ -8,6 +9,9 @@ export interface MetatimeInterface {
     clicks: number,
     ticks: number,
     blicks: number,
+    // Observer-presentation day shift (SPEC §9 / RFC-0001): −1, 0, or +1. Drives
+    // the `(+1)`/`(-1)` annotation when `render` is called with `localize: true`.
+    dayDelta: number,
     render: (formatting?: MetatimeFormatting) => string
 }
 
@@ -59,9 +63,11 @@ function now(date: Date = new Date()): MetatimeInterface {
 const Metatime = {
     clock,
     stop,
-    now
+    now,
+    flipclick
 }
 
-export { now, clock, stop };
+export { now, clock, stop, flipclick };
 export type { MetatimeTime, MetatimeFormatting, MovementHandle };
+export type { FlipDirection, FlipclickFormatting, FlipclickReading };
 export default Metatime;
