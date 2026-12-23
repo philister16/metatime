@@ -10,7 +10,7 @@ While the version is below `1.0.0`, breaking changes may occur in minor releases
 
 This entry collects the M1–M5 overhaul that turned the project from an untested
 prototype into a tested, typed, packaged, and specified library. The reference
-library now implements the **[Metatime specification](SPEC.md) v1.0**.
+library now implements the **[Metatime specification](SPEC.md) v1.1**.
 
 ### Added
 
@@ -44,7 +44,7 @@ library now implements the **[Metatime specification](SPEC.md) v1.0**.
   and `MovementHandle` types.
 - Packaging: `exports` map (`import`/`require`/`types`), `module`/`unpkg`/`jsdelivr`
   fields, `sideEffects: false`, `files`, and a `prepublishOnly` build+test gate.
-- Continuous integration (GitHub Actions) running lint + test + build on Node 20 & 22.
+- Continuous integration (GitHub Actions) running lint + typecheck + test + build on Node 20 & 22.
 
 ### Changed
 
@@ -78,7 +78,7 @@ library now implements the **[Metatime specification](SPEC.md) v1.0**.
 - `clock()` returns an opaque `MovementHandle` (with `cancel()`), not a timer id; pass it
   to `stop()`.
 - The browser IIFE global `Metatime` is now the module namespace (`{ default, now, clock,
-  stop }`). Named calls like `Metatime.now()` are unchanged; the default object is also at
+  stop, flipclick }`). Named calls like `Metatime.now()` are unchanged; the default object is also at
   `Metatime.default`.
 
 ## [0.2.1]
