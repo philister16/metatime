@@ -6,7 +6,7 @@
 
 Metatime is a decimal timekeeping system for a globalized, timezone-free world. It replaces the sexagesimal division of the day (hours, minutes, seconds) with a base-10 scheme, while keeping the Gregorian day as its largest unit so the two systems interconvert exactly.
 
-This document is the **normative** specification. Any implementation that claims to implement "Metatime 1.0" MUST conform to the sections marked *(normative)*. Sections marked *(non-normative)* are background, rationale, and recommendations.
+This document is the **normative** specification. Any implementation that claims to implement "Metatime 1.1" MUST conform to the sections marked *(normative)*. Sections marked *(non-normative)* are background, rationale, and recommendations.
 
 The keywords MUST, MUST NOT, SHOULD, and MAY are used in the sense of [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
@@ -441,7 +441,7 @@ An implementation conforms to **Metatime 1.1** if it:
 5. Where it emits durable timestamps, uses the date model of §5 (UTC ISO date + intraday reading), and does not treat the day-of-month convenience field as a durable date.
 6. Where it renders localized displays, follows §9: the displayed day is the metatime day; the `(+1)`/`(-1)` annotation is present exactly when the observer's local Gregorian date differs from the metatime day, computed by instant comparison (§9.4.4); and the full ISO form is never localized.
 
-An implementation MAY conform to §§1–5 alone (it renders no localized displays); conformance to §9 is required only of implementations that do.
+An implementation MAY conform to clauses 1–5 alone (it renders no localized displays); conformance to clause 6 (§9) is required only of implementations that do.
 
 ---
 

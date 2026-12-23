@@ -18,7 +18,7 @@ Load the IIFE bundle from a CDN; it exposes a global `Metatime`:
 <script>
   // The global `Metatime` exposes the same methods as the module.
   const time = Metatime.now();
-  console.log(time); // { days: 8, clicks: 20, ticks: 95, blicks: 99, render: [Function] }
+  console.log(time); // { days: 8, clicks: 20, ticks: 95, blicks: 99, dayDelta: 0, render: [Function] }
 </script>
 ```
 
@@ -30,26 +30,26 @@ npm install metatime --save
 
 ```javascript
 // ESM — named imports (recommended)
-import { now, clock, stop } from 'metatime';
+import { now, clock, stop, flipclick } from 'metatime';
 import * as Metatime from 'metatime'; // or grab the whole namespace
 
 // CommonJS
 const Metatime = require('metatime');
-const { now, clock, stop } = require('metatime');
+const { now, clock, stop, flipclick } = require('metatime');
 ```
 
-Named methods (`now`, `clock`, `stop`) and the default export both work in every build; the CDN global `Metatime` is the module namespace, so `Metatime.now()` resolves to the same `now`.
+Named methods (`now`, `clock`, `stop`, `flipclick`) and the default export both work in every build; the CDN global `Metatime` is the module namespace, so `Metatime.now()` resolves to the same `now`.
 
 ## Usage
 
-The library exposes three methods: `now()`, `clock()` and `stop()`.
+The library exposes four methods: `now()`, `clock()`, `stop()` and `flipclick()` (covered under [Localized display](#localized-display-observer-presentation)).
 
 ```javascript
 import { now, clock, stop } from 'metatime';
 
 // Get the current metatime
 const time = now();
-console.log(time); // { days: 8, clicks: 20, ticks: 95, blicks: 99, render: [Function] }
+console.log(time); // { days: 8, clicks: 20, ticks: 95, blicks: 99, dayDelta: 0, render: [Function] }
 
 // Render it as a formatted string (default is clicks.ticks)
 console.log(time.render()); // "20.95"
@@ -72,11 +72,11 @@ button.addEventListener('click', () => {
 
 ### Durable timestamps
 
-The library returns intraday time only (`clicks`/`ticks`/`blicks`), plus a `days` field that is the **UTC day-of-month** — a short-form convenience, *not* a durable date (see [SPEC §5](SPEC.md#5-date-model-normative)). For a storable, sortable timestamp, pair the reading with the UTC ISO date:
+The library returns intraday time only (`clicks`/`ticks`/`blicks`), plus a `days` field that is the **UTC day-of-month** — a short-form convenience, *not* a durable date (see [SPEC §5](SPEC.md#5-date-model-normative)). For a storable, sortable timestamp, pair the reading with the UTC ISO date, taking both from the same `Date` so they cannot disagree around UTC midnight:
 
 ```javascript
-const time = now();
-const stamp = `${new Date().toISOString().slice(0, 10)} ${time.render()}`;
+const date = new Date();
+const stamp = `${date.toISOString().slice(0, 10)} ${now(date).render()}`;
 console.log(stamp); // e.g. "2026-07-08 20.95"
 ```
 
@@ -113,7 +113,7 @@ Converts a date to a metatime object. Called with no argument it returns the **c
 
 ```javascript
 const time = now();
-console.log(time); // { days: 8, clicks: 20, ticks: 95, blicks: 99, render: [Function] }
+console.log(time); // { days: 8, clicks: 20, ticks: 95, blicks: 99, dayDelta: 0, render: [Function] }
 
 // Convert an arbitrary instant (12:00:00 UTC → exactly midday → click 50):
 const noon = now(new Date('2026-01-08T12:00:00Z'));
@@ -246,6 +246,7 @@ An opaque handle returned by `clock()`. Pass it to `stop()` to cancel; do not us
 - `npm run build` — tsup build into `lib/` (CJS, ESM, IIFE, and `.d.ts`).
 - `npm test` — vitest suite pinning the conversion and formatting logic.
 - `npm run lint` / `npm run format` — ESLint 9 (flat config) and Prettier.
+- `npm run typecheck` — `tsc --noEmit` over `src/`.
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the project history and roadmap, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
