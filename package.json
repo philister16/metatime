@@ -1,6 +1,6 @@
 {
   "name": "metatime",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Reimagine time for the metaverse",
   "main": "lib/main.js",
   "module": "lib/main.mjs",

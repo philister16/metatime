@@ -8,6 +8,8 @@ While the version is below `1.0.0`, breaking changes may occur in minor releases
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
 This entry collects the M1–M5 overhaul that turned the project from an untested
 prototype into a tested, typed, packaged, and specified library. The reference
 library now implements the **[Metatime specification](SPEC.md) v1.1**.
@@ -86,5 +88,6 @@ library now implements the **[Metatime specification](SPEC.md) v1.1**.
 - Initial published baseline (webpack UMD build, inline MIT license in the README, no
   test/lint/CI).
 
-[Unreleased]: https://github.com/philister16/metatime/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/philister16/metatime/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/philister16/metatime/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/philister16/metatime/releases/tag/v0.2.1
